@@ -34,7 +34,7 @@ This Terraform module provisions the **entire Jenkins infrastructure**, includin
 
 ## **Prerequisites**
 
-- Terraform >= 1.6.1
+- Terraform >= 1.10.0 (state locking via S3 lock file, `use_lockfile`)
 - AWS credentials with an MFA session (`EnforceMFA` policy)
 - AWS CLI + [Session Manager plugin](https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-working-with-install-plugin.html) for shell access
 
