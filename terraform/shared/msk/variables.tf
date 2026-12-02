@@ -30,7 +30,7 @@ variable "vpc_name" {
 # Kafka variables
 variable "kafka_version" {
   type        = string
-  default     = "4.1.x.kraft"
+  default     = "4.2.x.kraft"
   description = "Kafka version"
 }
 
