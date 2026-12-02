@@ -14,7 +14,7 @@ variable "vpc_name" {
 # Elasticsearch variables
 variable "os_version" {
   type        = string
-  default     = "OpenSearch_3.5"
+  default     = "OpenSearch_3.9"
   description = "Elasticsearch version"
 }
 
