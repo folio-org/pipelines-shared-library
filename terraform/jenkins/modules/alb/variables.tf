@@ -28,6 +28,11 @@ variable "certificate_arn" {
   description = "ARN of an ACM certificate to use for HTTPS."
 }
 
+variable "github_hook_cidrs" {
+  type        = list(string)
+  description = "IPv4 ranges allowed to call /github-webhook/."
+}
+
 variable "tags" {
   type        = map(any)
   default     = {}
