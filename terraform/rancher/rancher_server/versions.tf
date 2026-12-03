@@ -5,7 +5,7 @@ terraform {
     aws = {
       source = "hashicorp/aws"
       # This module has no terraform-aws-modules/eks dependency, so unlike cluster/ (pinned to 5.x by
-      # EKS module v20) it can run on the 6.x provider. Only data sources and aws_cognito_user_pool_client are used.
+      # EKS module v20) it can run on the 6.x provider. Only data sources (eks cluster/auth, ssm parameters) are used.
       version = "~>6.0"
     }
     kubernetes = {

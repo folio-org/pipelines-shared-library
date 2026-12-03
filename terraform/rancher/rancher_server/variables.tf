@@ -44,21 +44,6 @@ variable "rancher_token_key" {
   description = "Rancher token key"
 }
 
-variable "kubecost_licence_key" {
-  type        = string
-  description = "Apply business or enterprise product license key"
-}
-
-variable "aws_kubecost_access_key_id" {
-  type        = string
-  description = "ACCESS KEY ID for Kubecost user"
-}
-
-variable "aws_kubecost_secret_access_key" {
-  type        = string
-  description = "SECRET KEY ID for Kubecost user"
-}
-
 # Set name of parameter if want to deploy Opensearch Dashboard (ex. folio-opensearch). Left empty "" if not deploy
 variable "opensearch_shared_name" {
   type        = string
