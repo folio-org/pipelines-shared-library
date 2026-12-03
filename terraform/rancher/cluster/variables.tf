@@ -155,22 +155,22 @@ variable "github_client_secret" {
   description = "GitHub OAuth client Secret"
 }
 
-variable "kubecost_licence_key" {
-  type        = string
-  description = "Apply business or enterprise product license key"
-}
+# variable "kubecost_licence_key" {
+#   type        = string
+#   description = "Apply business or enterprise product license key"
+# }
 
-variable "deploy_kubecost" {
-  type        = bool
-  default     = false
-  description = "Deploy Kubecost tool if true"
-}
+# variable "deploy_kubecost" {
+#   type        = bool
+#   default     = false
+#   description = "Deploy Kubecost tool if true"
+# }
 
-variable "deploy_sorry_cypress" {
-  type        = bool
-  default     = false
-  description = "Deploy Sorry Cypress tool if true"
-}
+# variable "deploy_sorry_cypress" {
+#   type        = bool
+#   default     = false
+#   description = "Deploy Sorry Cypress tool if true"
+# }
 
 variable "enable_logging" {
   type        = bool
@@ -184,7 +184,7 @@ variable "enable_monitoring" {
   description = "Deploy Prometheus monitor if true"
 }
 
-variable "slack_webhook_url" {
-  type        = string
-  description = "Apply slack api url for slack webhook"
-}
+# variable "slack_webhook_url" {
+#   type        = string
+#   description = "Apply slack api url for slack webhook"
+# }
