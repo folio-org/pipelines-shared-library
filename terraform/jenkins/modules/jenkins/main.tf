@@ -24,15 +24,17 @@ resource "aws_instance" "jenkins" {
   root_block_device {
     volume_type = "gp3"
     volume_size = 100
+    encrypted   = true
   }
 
-  # SSH key for access
-  key_name = var.ssh_key_name
+  metadata_options {
+    http_tokens                 = "required"
+    http_put_response_hop_limit = 1
+  }
 
   # User data script for Jenkins setup
   user_data = templatefile("${path.module}/scripts/user_data.sh", {
     jenkins_version = var.jenkins_version
-    backup_bucket   = var.backup_bucket
   })
 
   # Apply necessary tags to resources
@@ -45,6 +47,7 @@ resource "aws_ebs_volume" "jenkins_data" {
   availability_zone = var.availability_zone
   size              = var.volume_size
   type              = var.volume_type
+  encrypted         = true
 
   # Optionally restore from a snapshot if enabled
   snapshot_id = var.enable_restore ? var.restore_snapshot_id : null
@@ -85,43 +88,6 @@ resource "aws_iam_role" "jenkins_role" {
   tags = merge(var.tags, {
     Name = "${var.prefix}-jenkins-server-role"
   })
-}
-
-# Define an IAM policy document for accessing S3 backup bucket
-data "aws_iam_policy_document" "s3_policy" {
-  statement {
-    effect = "Allow"
-
-    # Allow EC2 to manage S3 objects
-    actions = [
-      "s3:ListBucket",
-      "s3:GetObject",
-      "s3:PutObject"
-    ]
-
-    # Limit scope to the backup bucket
-    resources = [
-      "arn:aws:s3:::${var.backup_bucket}",
-      "arn:aws:s3:::${var.backup_bucket}/*"
-    ]
-  }
-}
-
-# Create an IAM policy for Jenkins EC2 to access S3
-resource "aws_iam_policy" "jenkins_s3_policy" {
-  name        = "${var.prefix}-jenkins-s3-policy"
-  description = "IAM policy for Jenkins EC2 to sync data to S3"
-  policy      = data.aws_iam_policy_document.s3_policy.json
-
-  tags = merge(var.tags, {
-    Name = "${var.prefix}-jenkins-s3-policy"
-  })
-}
-
-# Attach the S3 policy to the Jenkins role
-resource "aws_iam_role_policy_attachment" "jenkins_s3_policy_attach" {
-  policy_arn = aws_iam_policy.jenkins_s3_policy.arn
-  role       = aws_iam_role.jenkins_role.name
 }
 
 # Attach the SSM policy to the Jenkins role

@@ -16,23 +16,10 @@ variable "vpc_cidr" {
   description = "CIDR block for the new VPC."
 }
 
-variable "allowed_cidrs" {
-  type        = list(string)
-  default     = ["0.0.0.0/0"]
-  description = "List of allowed CIDRs for SSH inbound access to the Bastion."
-}
-
 variable "ami_id" {
   type        = string
-  description = "Amazon Linux 2023 AMI ID."
-  # Example default; replace with the actual AL2023 AMI in your region
-  default = "ami-0c2d06d50ce30b442"
-}
-
-variable "bastion_instance_type" {
-  type        = string
-  default     = "t3.micro"
-  description = "EC2 instance type for the Bastion."
+  description = "Amazon Linux 2023 x86_64 AMI ID (aws ssm get-parameter --name /aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64)."
+  default     = "ami-0fd83bac0b1385118"
 }
 
 variable "instance_type" {
@@ -68,34 +55,39 @@ variable "restore_snapshot_id" {
 variable "jenkins_version" {
   type        = string
   description = "The version of Jenkins to install."
-  default     = "2.555.3"
-}
-
-variable "backup_bucket" {
-  type        = string
-  description = "Name of the S3 bucket used for Jenkins backups."
-  default     = "folio-kitfox-jenkins-backup"
+  default     = "2.580.3"
 }
 
 variable "route53_zone_id" {
   type        = string
   description = "Route53 Hosted Zone ID where DNS record will be created."
+  default     = "Z3T7T50VQ846GQ"
 }
 
 variable "route53_record_name" {
   type        = string
   description = "DNS record name to point to the ALB."
-  default     = "jenkins.example.com"
+  default     = "jenkins.ci.folio.org"
 }
 
 variable "certificate_arn" {
   type        = string
   description = "ARN of the ACM certificate for the ALB."
+  default     = "arn:aws:acm:us-west-2:732722833398:certificate/b1e1ca4b-0f0a-41c8-baaa-8b64a1cd4e0a"
 }
 
-variable "ssh_key_name" {
-  type        = string
-  description = "SSH key name."
+variable "github_hook_cidrs" {
+  type        = list(string)
+  description = "IPv4 'hooks' ranges from https://api.github.com/meta allowed to call /github-webhook/."
+  default = [
+    "9.234.106.48/28",
+    "9.234.98.160/28",
+    "9.234.98.176/28",
+    "192.30.252.0/22",
+    "185.199.108.0/22",
+    "140.82.112.0/20",
+    "143.55.64.0/20"
+  ]
 }
 
 variable "tags" {

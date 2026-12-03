@@ -27,10 +27,8 @@ module "jenkins_ec2" {
   enable_restore      = var.enable_restore
   restore_snapshot_id = var.restore_snapshot_id
   jenkins_version     = var.jenkins_version
-  backup_bucket       = var.backup_bucket
   availability_zone   = local.availability_zones[0]
   tags                = var.tags
-  ssh_key_name        = var.ssh_key_name
 }
 
 module "alb" {
@@ -42,6 +40,7 @@ module "alb" {
   jenkins_sg_id       = module.jenkins_ec2.security_group_id
   tags                = var.tags
   certificate_arn     = var.certificate_arn
+  github_hook_cidrs   = var.github_hook_cidrs
 }
 
 module "route53" {
@@ -55,17 +54,4 @@ module "backups" {
   source = "./modules/backups"
   prefix = var.prefix
   tags   = var.tags
-}
-
-module "bastion" {
-  source        = "./modules/bastion"
-  prefix        = var.prefix
-  vpc_id        = module.network.vpc_id
-  subnet_id     = module.network.public_subnet_ids[0]
-  ami_id        = var.ami_id
-  instance_type = var.bastion_instance_type
-  allowed_cidrs = var.allowed_cidrs
-  key_pair_name = var.ssh_key_name
-  jenkins_sg_id = module.jenkins_ec2.security_group_id
-  tags          = var.tags
 }

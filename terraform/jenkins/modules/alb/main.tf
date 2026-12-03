@@ -41,9 +41,19 @@ resource "aws_lb" "this" {
   security_groups    = [aws_security_group.alb_sg.id]
   subnets            = var.subnet_ids # Subnets for ALB placement
 
+  drop_invalid_header_fields = true
+
+  access_logs {
+    bucket  = aws_s3_bucket.alb_logs.id
+    prefix  = "logs"
+    enabled = true
+  }
+
   tags = merge(var.tags, {
     Name = "${var.prefix}-jenkins-alb"
   })
+
+  depends_on = [aws_s3_bucket_policy.alb_logs]
 }
 
 # Target Group for Jenkins (listens on port 8080)
@@ -97,7 +107,7 @@ resource "aws_lb_listener" "https" {
   port              = "443"
   protocol          = "HTTPS"
   certificate_arn   = var.certificate_arn # SSL Certificate for HTTPS
-  ssl_policy        = "ELBSecurityPolicy-TLS-1-2-2017-01"
+  ssl_policy        = "ELBSecurityPolicy-TLS13-1-2-2021-06"
 
   default_action {
     type             = "forward"

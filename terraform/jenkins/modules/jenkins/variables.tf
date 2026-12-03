@@ -13,11 +13,6 @@ variable "subnet_id" {
   description = "Subnet ID."
 }
 
-variable "ssh_key_name" {
-  type        = string
-  description = "SSH key name."
-}
-
 variable "ami_id" {
   type        = string
   description = "AMI for Jenkins EC2."
@@ -60,12 +55,6 @@ variable "jenkins_version" {
   type        = string
   description = "Jenkins version to install."
 }
-
-variable "backup_bucket" {
-  type        = string
-  description = "S3 bucket name for Jenkins backups."
-}
-
 
 variable "tags" {
   type        = map(any)
