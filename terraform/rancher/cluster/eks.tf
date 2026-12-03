@@ -187,6 +187,21 @@ module "eks_cluster" {
       type        = "ingress"
       self        = true
     }
+
+    # Rancher 2.16 runs an aggregated API server (ext.cattle.io, service imperative-api-extension) on
+    # port 6666 of the Rancher pods. The EKS control plane (cluster SG) calls it for APIService discovery;
+    # without this rule the check times out, the APIService stays Unavailable (FailedDiscoveryCheck),
+    # the UI shows "API Aggregation not ready" and the Rancher pods exit with
+    # "kube-apiserver did not contact the rancher imperative api in time".
+    # The module's recommended rules only open 443/4443/6443/8443/9443/10250 from the cluster SG.
+    ingress_cluster_rancher_ext_api = {
+      description                   = "Cluster API to node 6666/tcp Rancher imperative (ext.cattle.io) API"
+      protocol                      = "tcp"
+      from_port                     = 6666
+      to_port                       = 6666
+      type                          = "ingress"
+      source_cluster_security_group = true
+    }
   }
 
   eks_managed_node_groups = merge({

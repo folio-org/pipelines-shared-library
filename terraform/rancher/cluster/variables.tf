@@ -22,7 +22,7 @@ variable "admin_users" {
 
 variable "register_in_rancher" {
   type        = bool
-  default     = true
+  default     = false
   description = "True if eks cluster should be registered in Rancher"
 }
 
