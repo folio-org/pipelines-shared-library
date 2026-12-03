@@ -105,11 +105,14 @@ module "eks_cluster" {
   version = "~>20.0"
 
   cluster_name      = terraform.workspace
-  cluster_version   = "1.35"
+  cluster_version   = "1.37"
   cluster_ip_family = "ipv4"
 
-  cluster_endpoint_private_access = false
-  cluster_endpoint_public_access  = true
+  # Private endpoint on: nodes and in-VPC / peered clients reach the API server without leaving AWS.
+  # Public endpoint stays on for Jenkins / Rancher / engineers, but is restricted to the CIDR allow-list.
+  cluster_endpoint_private_access      = var.cluster_endpoint_private_access
+  cluster_endpoint_public_access       = var.cluster_endpoint_public_access
+  cluster_endpoint_public_access_cidrs = var.cluster_endpoint_public_access_cidrs
 
   vpc_id     = data.aws_vpc.this.id
   subnet_ids = data.aws_subnets.private.ids

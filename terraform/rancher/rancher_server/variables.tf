@@ -6,7 +6,7 @@ variable "aws_region" {
 
 variable "rancher_version" {
   type    = string
-  default = "2.14.3"
+  default = "2.15.3"
   # SEQUENTIAL UPGRADE REQUIRED — Rancher does not support skipping minor versions.
   # Next minor upgrade: bump to 2.15.x once available and update rancher2 provider to ~>15.0.
   description = "Rancher Helm chart version. Must be upgraded sequentially through each minor version."

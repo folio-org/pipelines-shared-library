@@ -71,6 +71,50 @@ variable "asg_instance_types" {
   description = "List of EC2 instance machine types to be used in EKS."
 }
 
+variable "cluster_endpoint_private_access" {
+  type        = bool
+  default     = true
+  description = "Indicates whether or not the Amazon EKS private API server endpoint is enabled"
+}
+
+variable "cluster_endpoint_public_access" {
+  type        = bool
+  default     = true
+  description = "Indicates whether or not the Amazon EKS public API server endpoint is enabled"
+}
+
+variable "cluster_endpoint_public_access_cidrs" {
+  type = list(string)
+  default = [
+    "86.57.255.94/32",
+    "213.184.231.20/32",
+    "202.65.196.242/32",
+    "195.56.119.209/32",
+    "195.56.119.212/32",
+    "35.246.145.25/32",
+    "34.107.24.100/32",
+    "203.170.48.2/32",
+    "4.151.188.146/32",
+    "85.223.209.18/32",
+    "34.181.135.170/32",
+    "34.48.191.174/32",
+
+    # AWS us-west-2 egress IPs (account 732722833398), snapshot of 2026-12-03.
+    # NAT gateways: source IP of Jenkins / Rancher traffic leaving their VPCs.
+    "52.26.140.75/32",  # nat-098e226c55550d15e, folio-jenkins-vpc (folio-jenkins-nat-eip)
+    "44.226.255.65/32", # nat-09e2da3d4e6be9cd0, folio-rancher-vpc (folio-rancher-vpc-nat-eip)
+    # Internet gateway side: public IPs on the ELB ENIs of folio-jenkins-alb (folio-jenkins-vpc, igw-0d245c4ee0149ecd7).
+    "32.189.67.97/32",  # eni-0d977ca75e39f502d
+    "54.188.58.140/32", # eni-030049dd87d325623
+  ]
+  description = "List of CIDR blocks which can access the Amazon EKS public API server endpoint. Only applies when cluster_endpoint_public_access is true."
+
+  validation {
+    condition     = alltrue([for c in var.cluster_endpoint_public_access_cidrs : can(cidrhost(c, 0))])
+    error_message = "Every entry in cluster_endpoint_public_access_cidrs must be a valid CIDR block (e.g. 203.0.113.10/32)."
+  }
+}
+
 variable "tags" {
   type = map(any)
   default = {
