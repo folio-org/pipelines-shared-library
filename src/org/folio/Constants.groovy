@@ -36,7 +36,7 @@ class Constants {
   static String AWS_S3_DATA_EXPORT_ID = 'ci-data-export-s3'
   static String AWS_S3_POSTGRES_BACKUPS = 'aws-s3-db-backups-credentials'
   static String AWS_EKS_VPC_NAME = 'folio-rancher-vpc'
-  static String AWS_EKS_ADMIN_USERS = 'rancher-port-forward,jenkins-service-user,KonstantinVishnivetskii,eldiiarduishenaliev,vasylavramenko'
+  static String AWS_EKS_ADMIN_USERS = 'jenkins-service-user,KonstantinVishnivetskii,eldiiarduishenaliev,vasylavramenko'
   static List AWS_EKS_TESTING_NAMESPACES = ['athena','cypress', 'data-anonymization', 'release-validation', 'karate', 'snapshot', 'snapshot2', 'sprint', 'pre-bugfest', 'lsdi']
   static List AWS_EKS_RELEASE_NAMESPACES = ['sunflower', 'trillium']
   static List AWS_EKS_DEV_NAMESPACES = ['athena',
