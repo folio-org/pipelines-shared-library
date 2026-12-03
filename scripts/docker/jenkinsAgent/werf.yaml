@@ -9,7 +9,7 @@ dockerfile: Dockerfile
 context: .
 
 args:
-  TERRAFORM_VERSION: '{{ env "TERRAFORM_VERSION" "1.6.6" }}'
+  TERRAFORM_VERSION: '{{ env "TERRAFORM_VERSION" "1.12.2" }}'
   HELM_VERSION: '{{ env "HELM_VERSION" "3.15.4" }}'
   KUBECTL_VERSION: '{{ env "KUBECTL_VERSION" "1.28.0" }}'
   KAFKA_VERSION: '{{ env "KAFKA_VERSION" "3.8.0" }}'
