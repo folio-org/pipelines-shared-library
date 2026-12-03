@@ -162,7 +162,7 @@ variable "kubecost_licence_key" {
 
 variable "deploy_kubecost" {
   type        = bool
-  default     = true
+  default     = false
   description = "Deploy Kubecost tool if true"
 }
 
@@ -180,7 +180,7 @@ variable "enable_logging" {
 
 variable "enable_monitoring" {
   type        = bool
-  default     = true
+  default     = false
   description = "Deploy Prometheus monitor if true"
 }
 
