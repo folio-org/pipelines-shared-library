@@ -79,11 +79,16 @@ data "aws_iam_policy_document" "state_and_read" {
     actions   = ["s3:ListBucket"]
     resources = ["arn:aws:s3:::${var.state_bucket}"]
 
-    # `terraform workspace select/new` lists the workspace prefix
+    # `terraform workspace select/new` lists the workspace prefix.
+    # The same condition decides whether S3 answers a missing key with 404 or 403. A fresh agent workspace has no
+    # .terraform/environment, so `terraform init` first probes the DEFAULT workspace, whose state key is
+    # var.state_default_workspace_key at the bucket root. That key does not exist; without it listed here S3 returns
+    # 403 for it and init fails with "Error refreshing state: Unable to access object terraform.tfstate".
+    # Listing it only turns that 403 into a 404 (empty state): it grants no read access to the object itself.
     condition {
       test     = "StringLike"
       variable = "s3:prefix"
-      values   = [var.state_key_prefix, "${var.state_key_prefix}/*"]
+      values   = [var.state_key_prefix, "${var.state_key_prefix}/*", var.state_default_workspace_key]
     }
   }
 

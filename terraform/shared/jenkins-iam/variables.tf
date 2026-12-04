@@ -68,6 +68,12 @@ variable "state_key_prefix" {
   description = "workspace_key_prefix of terraform/rancher/cluster backend"
 }
 
+variable "state_default_workspace_key" {
+  type        = string
+  default     = "terraform.tfstate"
+  description = "State key of the backend's default workspace (the backend's `key`, at the bucket root). It is probed by `terraform init` before a workspace is selected"
+}
+
 variable "state_lock_table" {
   type        = string
   default     = "folio-terraform-lock"
