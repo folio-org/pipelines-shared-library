@@ -21,7 +21,31 @@ data "aws_subnets" "private" {
   }
 }
 
+# NAT gateway Elastic IPs: the source address of Jenkins / Rancher traffic that leaves its VPC for the public EKS
+# endpoint. The EIPs belong to the network stacks (terraform/jenkins and the rancher VPC), so they are looked up by tag
+# instead of hardcoded: a hardcoded /32 goes stale when a stack is recreated and the controller loses access to the API.
+# The lookup fails the plan when no matching EIP exists, which is intended: Jenkins is a prerequisite of the clusters.
+# The values are read on every plan, so after a network stack is recreated the cluster stacks need a re-apply.
+data "aws_eip" "jenkins_nat" {
+  filter {
+    name   = "tag:Name"
+    values = ["folio-jenkins-nat-eip"]
+  }
+}
+
+data "aws_eip" "rancher_nat" {
+  filter {
+    name   = "tag:Name"
+    values = ["folio-rancher-vpc-nat-eip"]
+  }
+}
+
 locals {
+  nat_egress_cidrs = [
+    "${data.aws_eip.jenkins_nat.public_ip}/32",
+    "${data.aws_eip.rancher_nat.public_ip}/32",
+  ]
+
   admin_users_map = [
     for user in split(",", var.admin_users) : {
       userarn  = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:user/${user}"
@@ -112,7 +136,7 @@ module "eks_cluster" {
   # Public endpoint stays on for Jenkins / Rancher / engineers, but is restricted to the CIDR allow-list.
   cluster_endpoint_private_access      = var.cluster_endpoint_private_access
   cluster_endpoint_public_access       = var.cluster_endpoint_public_access
-  cluster_endpoint_public_access_cidrs = var.cluster_endpoint_public_access_cidrs
+  cluster_endpoint_public_access_cidrs = distinct(concat(var.cluster_endpoint_public_access_cidrs, local.nat_egress_cidrs))
 
   vpc_id     = data.aws_vpc.this.id
   subnet_ids = data.aws_subnets.private.ids

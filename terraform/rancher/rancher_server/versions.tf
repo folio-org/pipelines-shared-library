@@ -23,7 +23,7 @@ terraform {
       source = "rancher/rancher2"
       # Provider major version mirrors Rancher server minor version (from v13 onwards).
       # 15.x is the newest available and the closest match for Rancher 2.16 (no 16.x release yet).
-      # Declared only for the provider "rancher2" block: no rancher2_* resources exist in this module.
+      # Used for the provider "rancher2" block and for global Rancher settings (settings.tf).
       version = "~>15.0"
     }
     null = {
