@@ -175,6 +175,19 @@ module "eks_cluster" {
       type                       = "egress"
       source_node_security_group = true
     }
+
+    # With the private endpoint on, clients inside the VPC (the Rancher server that registers the cluster, in-VPC
+    # tooling) and in peered VPCs resolve the API hostname to the control-plane ENIs. Their traffic never takes the
+    # public path, so the public allow-list (cluster_endpoint_public_access_cidrs) does not apply to it, and without
+    # this rule it times out: "dial tcp 10.0.x.x:443: i/o timeout".
+    ingress_vpc_cidrs_https = {
+      description = "Kubernetes API from internal VPC CIDRs (Rancher, Jenkins via peering)"
+      protocol    = "tcp"
+      from_port   = 443
+      to_port     = 443
+      type        = "ingress"
+      cidr_blocks = var.cluster_api_ingress_cidrs
+    }
   }
 
   # Extend node-to-node security group rules

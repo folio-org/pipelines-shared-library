@@ -10,6 +10,12 @@ resource "aws_iam_user" "jenkins" {
   force_destroy = false
 
   tags = merge(var.tags, { Name = var.user_name })
+
+  # Operators tag the user with the id of the access key stored in Jenkins (for example
+  # AKIA...=JenkinsToAWS) to know which key is in use. Terraform must not strip those tags.
+  lifecycle {
+    ignore_changes = [tags, tags_all]
+  }
 }
 
 data "aws_iam_policy_document" "trust" {

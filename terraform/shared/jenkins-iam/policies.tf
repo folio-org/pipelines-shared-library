@@ -363,6 +363,19 @@ data "aws_iam_policy_document" "iam_misc" {
     resources = ["arn:aws:iam::${local.account}:oidc-provider/oidc.eks.${local.region}.amazonaws.com/id/*"]
   }
 
+  # EKS validates that its service-linked roles exist using the CALLER's credentials before creating a cluster or node
+  # group. Without iam:GetRole on them CreateNodegroup fails with "Failed to validate if SLR:
+  # AWSServiceRoleForAmazonEKSNodegroup already exists due to missing permissions for 'iam:GetRole'".
+  statement {
+    sid     = "EksServiceLinkedRoleLookup"
+    actions = ["iam:GetRole"]
+    resources = [
+      "arn:aws:iam::${local.account}:role/aws-service-role/eks.amazonaws.com/AWSServiceRoleForAmazonEKS",
+      "arn:aws:iam::${local.account}:role/aws-service-role/eks-nodegroup.amazonaws.com/AWSServiceRoleForAmazonEKSNodegroup",
+      "arn:aws:iam::${local.account}:role/aws-service-role/autoscaling.amazonaws.com/AWSServiceRoleForAutoScaling",
+    ]
+  }
+
   statement {
     sid       = "EksServiceLinkedRoles"
     actions   = ["iam:CreateServiceLinkedRole"]

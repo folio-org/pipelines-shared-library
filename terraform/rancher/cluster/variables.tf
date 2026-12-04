@@ -115,6 +115,20 @@ variable "cluster_endpoint_public_access_cidrs" {
   }
 }
 
+variable "cluster_api_ingress_cidrs" {
+  type = list(string)
+  default = [
+    "10.0.0.0/16",    # folio-rancher-vpc (Rancher server, EKS clusters)
+    "192.168.0.0/16", # folio-jenkins-vpc, peered via pcx-0d23bd1c5e4d379fc
+  ]
+  description = "Private CIDR blocks allowed to reach the EKS private API endpoint on 443 (cluster security group). Public IPs belong in cluster_endpoint_public_access_cidrs instead."
+
+  validation {
+    condition     = alltrue([for c in var.cluster_api_ingress_cidrs : can(cidrhost(c, 0))])
+    error_message = "Every entry in cluster_api_ingress_cidrs must be a valid CIDR block (e.g. 10.0.0.0/16)."
+  }
+}
+
 variable "tags" {
   type = map(any)
   default = {
