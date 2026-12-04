@@ -121,13 +121,24 @@ resource "rancher2_catalog_v2" "provectus" {
   url        = "https://provectus.github.io/kafka-ui-charts"
 }
 
-# Prometheus Community charts catalog, for prometheus
+# Prometheus Community charts catalog, for prometheus (kube-prometheus-stack only, see monitoring.tf).
+#
+# Uses the OCI chart instead of https://prometheus-community.github.io/helm-charts. That HTTP repo publishes one
+# index.yaml of ~6.9 MB, and the Rancher agent cuts catalog downloads at 5 MiB, so the repo never becomes active:
+#   "failed to unmarshal .../index.yaml: yaml: line 134921: found unexpected end of stream"   (exactly 5 MiB in)
+#   "waiting for catalog (prometheus-community) to be active: failed to parse response from ..."
+# The index only grows, so retrying cannot help.
+#
+# An oci:// repo points at a single chart and has no index.yaml to download. Verified on folio-edev (Rancher 2.16)
+# with a temporary ClusterRepo: state "active", chart kube-prometheus-stack listed with 1212 versions including the
+# pinned 65.0.0 (monitoring.tf). Rancher reports the condition as "OCIDownloaded" for such repos, not "Downloaded".
+# The catalog name stays "prometheus-community" so rancher2_app_v2.prometheus keeps its repo_name.
 resource "rancher2_catalog_v2" "prometheus-community" {
   depends_on = [module.eks_cluster.eks_managed_node_groups]
   count      = var.register_in_rancher ? 1 : 0
   cluster_id = rancher2_cluster_sync.this[0].id
   name       = "prometheus-community"
-  url        = "https://prometheus-community.github.io/helm-charts"
+  url        = "oci://ghcr.io/prometheus-community/charts/kube-prometheus-stack"
 }
 
 # Kubernetes-sigs chart catalog, for metrics-server
