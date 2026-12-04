@@ -59,7 +59,9 @@ resource "rancher2_app_v2" "elasticsearch" {
   depends_on = [
     module.eks_cluster.eks_managed_node_groups,
     rancher2_catalog_v2.elastic,
-    time_sleep.catalog_propagation
+    time_sleep.catalog_propagation,
+    # The volumeClaimTemplate names no class, so the default (encrypted gp3) must exist before the PVC is created.
+    kubernetes_storage_class_v1.gp3
   ]
   count         = var.register_in_rancher && var.enable_logging ? 1 : 0
   cluster_id    = rancher2_cluster_sync.this[0].cluster_id
@@ -80,10 +82,9 @@ resource "rancher2_app_v2" "elasticsearch" {
     nodeGroup: "master"
     replicas: 1
 
-    # OVERRIDE: Disable cluster bootstrap for single-node
     masterService: ""
 
-    # Completely disable SSL/TLS and use single-node discovery
+    # Completely disable SSL/TLS
     esConfig:
       elasticsearch.yml: |
         # Cluster and network settings
@@ -92,8 +93,11 @@ resource "rancher2_app_v2" "elasticsearch" {
         http.port: 9200
         http.host: 0.0.0.0
 
-        # SINGLE NODE DISCOVERY - no cluster bootstrap needed
-        discovery.type: single-node
+        # NOTE: no "discovery.type: single-node" here and no discovery overrides in extraEnvs.
+        # The chart always renders cluster.initial_master_nodes and discovery.seed_hosts as env vars. The previous
+        # setup blanked them through extraEnvs, which produced duplicate env entries; Helm's server-side apply
+        # (Rancher 2.16) rejects that: "duplicate entries for key [name=cluster.initial_master_nodes]".
+        # With replicas: 1 the chart defaults bootstrap an ordinary one-node cluster, so nothing needs overriding.
 
         # Disable ALL security features
         xpack.security.enabled: false
@@ -112,15 +116,6 @@ resource "rancher2_app_v2" "elasticsearch" {
         # Performance settings
         bootstrap.memory_lock: false
         indices.query.bool.max_clause_count: 10000
-
-    # CRITICAL: Override environment variables that conflict with single-node
-    extraEnvs:
-      - name: discovery.type
-        value: single-node
-      - name: cluster.initial_master_nodes
-        value: ""
-      - name: discovery.seed_hosts
-        value: ""
 
     # Resource allocation
     resources:

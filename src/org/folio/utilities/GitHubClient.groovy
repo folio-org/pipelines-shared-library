@@ -1,15 +1,20 @@
 package org.folio.utilities
 
 import com.cloudbees.plugins.credentials.SystemCredentialsProvider
+import com.cloudbees.plugins.credentials.common.StandardUsernamePasswordCredentials
 import com.cloudbees.plugins.credentials.domains.Domain
-import hudson.util.Secret
 import org.folio.Constants
 
 class GitHubClient {
 
-  private static final String GITHUB_TOKEN_CREDENTIAL_ID = "github-jenkins-service-user-token"
-
-  private Secret gitHubToken
+  /**
+   * Jenkins credential holding the GitHub App "folio-jenkins-service-user" (kind "GitHub App" from the GitHub
+   * Branch Source plugin, installed on folio-org). That credential type implements
+   * StandardUsernamePasswordCredentials: getPassword() returns a short-lived installation access token which
+   * Jenkins mints and refreshes itself, so no long-lived personal access token has to be stored.
+   * The same credential is used for git checkouts (PRIVATE_GITHUB_CREDENTIALS_ID).
+   */
+  private static final String GITHUB_CREDENTIAL_ID = Constants.PRIVATE_GITHUB_CREDENTIALS_ID
 
   Logger logger
   RestClient restClient
@@ -18,8 +23,22 @@ class GitHubClient {
     this.logger = new Logger(context, this.getClass().getCanonicalName())
     // Debug mode logs the assembled curl command, which carries the bearer token in clear text.
     this.restClient = new RestClient(context)
-    this.gitHubToken = SystemCredentialsProvider.getInstance().getStore()
-      .getCredentials(Domain.global()).find { it.getId().equals(GITHUB_TOKEN_CREDENTIAL_ID) }.getSecret()
+  }
+
+  /**
+   * Resolve a current installation token. Done on every request instead of once in the constructor because the
+   * token expires after about an hour, which a client kept alive in a long pipeline would outlive.
+   */
+  private String resolveToken() {
+    def credential = SystemCredentialsProvider.getInstance().getStore()
+      .getCredentials(Domain.global()).find { it.getId() == GITHUB_CREDENTIAL_ID }
+
+    if (!(credential instanceof StandardUsernamePasswordCredentials)) {
+      throw new IllegalStateException("Jenkins credential '${GITHUB_CREDENTIAL_ID}' " +
+        (credential == null ? 'was not found' : "has unsupported type ${credential.getClass().getSimpleName()}") +
+        ' in the global domain: expected the "GitHub App" credential for folio-jenkins-service-user')
+    }
+    return (credential as StandardUsernamePasswordCredentials).getPassword().getPlainText()
   }
 
   Map getBranchInfo(String repository, String branch) {
@@ -199,6 +218,6 @@ class GitHubClient {
 
   Map<String, String> authorizedHeaders() {
     return ['Accept'       : 'application/vnd.github+json',
-            'Authorization': "Bearer ${this.gitHubToken}"]
+            'Authorization': "Bearer ${resolveToken()}"]
   }
 }
