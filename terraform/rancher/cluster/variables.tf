@@ -22,7 +22,7 @@ variable "admin_users" {
 
 variable "register_in_rancher" {
   type        = bool
-  default     = true
+  default     = false
   description = "True if eks cluster should be registered in Rancher"
 }
 
@@ -71,6 +71,62 @@ variable "asg_instance_types" {
   description = "List of EC2 instance machine types to be used in EKS."
 }
 
+variable "cluster_endpoint_private_access" {
+  type        = bool
+  default     = true
+  description = "Indicates whether or not the Amazon EKS private API server endpoint is enabled"
+}
+
+variable "cluster_endpoint_public_access" {
+  type        = bool
+  default     = true
+  description = "Indicates whether or not the Amazon EKS public API server endpoint is enabled"
+}
+
+variable "cluster_endpoint_public_access_cidrs" {
+  type = list(string)
+  default = [
+    "86.57.255.94/32",
+    "213.184.231.20/32",
+    "202.65.196.242/32",
+    "195.56.119.209/32",
+    "195.56.119.212/32",
+    "35.246.145.25/32",
+    "34.107.24.100/32",
+    "203.170.48.2/32",
+    "4.151.188.146/32",
+    "85.223.209.18/32",
+    "34.181.135.170/32",
+    "34.48.191.174/32",
+  ]
+  description = <<-EOT
+    Static CIDR blocks (office / engineer egress IPs) which can access the Amazon EKS public API server endpoint.
+    Only applies when cluster_endpoint_public_access is true.
+    Do not add the Jenkins or Rancher NAT IPs here: eks.tf resolves them from the folio-jenkins-nat-eip and
+    folio-rancher-vpc-nat-eip Elastic IPs at plan time and appends them, so they follow those EIPs when a network
+    stack is recreated.
+  EOT
+
+  validation {
+    condition     = alltrue([for c in var.cluster_endpoint_public_access_cidrs : can(cidrhost(c, 0))])
+    error_message = "Every entry in cluster_endpoint_public_access_cidrs must be a valid CIDR block (e.g. 203.0.113.10/32)."
+  }
+}
+
+variable "cluster_api_ingress_cidrs" {
+  type = list(string)
+  default = [
+    "10.0.0.0/16",    # folio-rancher-vpc (Rancher server, EKS clusters)
+    "192.168.0.0/16", # folio-jenkins-vpc, peered via pcx-0d23bd1c5e4d379fc
+  ]
+  description = "Private CIDR blocks allowed to reach the EKS private API endpoint on 443 (cluster security group). Public IPs belong in cluster_endpoint_public_access_cidrs instead."
+
+  validation {
+    condition     = alltrue([for c in var.cluster_api_ingress_cidrs : can(cidrhost(c, 0))])
+    error_message = "Every entry in cluster_api_ingress_cidrs must be a valid CIDR block (e.g. 10.0.0.0/16)."
+  }
+}
+
 variable "tags" {
   type = map(any)
   default = {
@@ -111,22 +167,22 @@ variable "github_client_secret" {
   description = "GitHub OAuth client Secret"
 }
 
-variable "kubecost_licence_key" {
-  type        = string
-  description = "Apply business or enterprise product license key"
-}
+# variable "kubecost_licence_key" {
+#   type        = string
+#   description = "Apply business or enterprise product license key"
+# }
 
-variable "deploy_kubecost" {
-  type        = bool
-  default     = true
-  description = "Deploy Kubecost tool if true"
-}
+# variable "deploy_kubecost" {
+#   type        = bool
+#   default     = false
+#   description = "Deploy Kubecost tool if true"
+# }
 
-variable "deploy_sorry_cypress" {
-  type        = bool
-  default     = false
-  description = "Deploy Sorry Cypress tool if true"
-}
+# variable "deploy_sorry_cypress" {
+#   type        = bool
+#   default     = false
+#   description = "Deploy Sorry Cypress tool if true"
+# }
 
 variable "enable_logging" {
   type        = bool
@@ -136,11 +192,11 @@ variable "enable_logging" {
 
 variable "enable_monitoring" {
   type        = bool
-  default     = true
+  default     = false
   description = "Deploy Prometheus monitor if true"
 }
 
-variable "slack_webhook_url" {
-  type        = string
-  description = "Apply slack api url for slack webhook"
-}
+# variable "slack_webhook_url" {
+#   type        = string
+#   description = "Apply slack api url for slack webhook"
+# }

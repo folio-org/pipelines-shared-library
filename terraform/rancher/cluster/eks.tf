@@ -21,7 +21,31 @@ data "aws_subnets" "private" {
   }
 }
 
+# NAT gateway Elastic IPs: the source address of Jenkins / Rancher traffic that leaves its VPC for the public EKS
+# endpoint. The EIPs belong to the network stacks (terraform/jenkins and the rancher VPC), so they are looked up by tag
+# instead of hardcoded: a hardcoded /32 goes stale when a stack is recreated and the controller loses access to the API.
+# The lookup fails the plan when no matching EIP exists, which is intended: Jenkins is a prerequisite of the clusters.
+# The values are read on every plan, so after a network stack is recreated the cluster stacks need a re-apply.
+data "aws_eip" "jenkins_nat" {
+  filter {
+    name   = "tag:Name"
+    values = ["folio-jenkins-nat-eip"]
+  }
+}
+
+data "aws_eip" "rancher_nat" {
+  filter {
+    name   = "tag:Name"
+    values = ["folio-rancher-vpc-nat-eip"]
+  }
+}
+
 locals {
+  nat_egress_cidrs = [
+    "${data.aws_eip.jenkins_nat.public_ip}/32",
+    "${data.aws_eip.rancher_nat.public_ip}/32",
+  ]
+
   admin_users_map = [
     for user in split(",", var.admin_users) : {
       userarn  = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:user/${user}"
@@ -105,11 +129,14 @@ module "eks_cluster" {
   version = "~>20.0"
 
   cluster_name      = terraform.workspace
-  cluster_version   = "1.35"
+  cluster_version   = "1.37"
   cluster_ip_family = "ipv4"
 
-  cluster_endpoint_private_access = false
-  cluster_endpoint_public_access  = true
+  # Private endpoint on: nodes and in-VPC / peered clients reach the API server without leaving AWS.
+  # Public endpoint stays on for Jenkins / Rancher / engineers, but is restricted to the CIDR allow-list.
+  cluster_endpoint_private_access      = var.cluster_endpoint_private_access
+  cluster_endpoint_public_access       = var.cluster_endpoint_public_access
+  cluster_endpoint_public_access_cidrs = distinct(concat(var.cluster_endpoint_public_access_cidrs, local.nat_egress_cidrs))
 
   vpc_id     = data.aws_vpc.this.id
   subnet_ids = data.aws_subnets.private.ids
@@ -172,6 +199,19 @@ module "eks_cluster" {
       type                       = "egress"
       source_node_security_group = true
     }
+
+    # With the private endpoint on, clients inside the VPC (the Rancher server that registers the cluster, in-VPC
+    # tooling) and in peered VPCs resolve the API hostname to the control-plane ENIs. Their traffic never takes the
+    # public path, so the public allow-list (cluster_endpoint_public_access_cidrs) does not apply to it, and without
+    # this rule it times out: "dial tcp 10.0.x.x:443: i/o timeout".
+    ingress_vpc_cidrs_https = {
+      description = "Kubernetes API from internal VPC CIDRs (Rancher, Jenkins via peering)"
+      protocol    = "tcp"
+      from_port   = 443
+      to_port     = 443
+      type        = "ingress"
+      cidr_blocks = var.cluster_api_ingress_cidrs
+    }
   }
 
   # Extend node-to-node security group rules
@@ -183,6 +223,21 @@ module "eks_cluster" {
       to_port     = 0
       type        = "ingress"
       self        = true
+    }
+
+    # Rancher 2.16 runs an aggregated API server (ext.cattle.io, service imperative-api-extension) on
+    # port 6666 of the Rancher pods. The EKS control plane (cluster SG) calls it for APIService discovery;
+    # without this rule the check times out, the APIService stays Unavailable (FailedDiscoveryCheck),
+    # the UI shows "API Aggregation not ready" and the Rancher pods exit with
+    # "kube-apiserver did not contact the rancher imperative api in time".
+    # The module's recommended rules only open 443/4443/6443/8443/9443/10250 from the cluster SG.
+    ingress_cluster_rancher_ext_api = {
+      description                   = "Cluster API to node 6666/tcp Rancher imperative (ext.cattle.io) API"
+      protocol                      = "tcp"
+      from_port                     = 6666
+      to_port                       = 6666
+      type                          = "ingress"
+      source_cluster_security_group = true
     }
   }
 

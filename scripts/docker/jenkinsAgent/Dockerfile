@@ -4,7 +4,9 @@
 # -------------------------------------------------------------------
 FROM alpine:3.21 AS builder
 
-ARG TERRAFORM_VERSION="1.6.6"
+# >= 1.10 is required for S3 native state locking (use_lockfile) in terraform/**/terraform.tf.
+# 1.12.2 is the version that last wrote the shared remote state; older Terraform refuses to read newer state.
+ARG TERRAFORM_VERSION="1.12.2"
 ARG HELM_VERSION="3.15.4"
 ARG KUBECTL_VERSION="1.28.0"
 ARG KAFKA_VERSION="3.9.2"
@@ -38,7 +40,8 @@ RUN if [ "$KUBECTL_VERSION" = "latest" ]; then \
  && mv kubectl /dist/
 
 # --- Kafka ---
-RUN curl -fsSL "https://downloads.apache.org/kafka/${KAFKA_VERSION}/kafka_${SCALA_VERSION}-${KAFKA_VERSION}.tgz" \
+# archive.apache.org keeps every release; downloads.apache.org drops superseded versions (404), which breaks pinned builds.
+RUN curl -fsSL "https://archive.apache.org/dist/kafka/${KAFKA_VERSION}/kafka_${SCALA_VERSION}-${KAFKA_VERSION}.tgz" \
     -o /tmp/kafka.tgz \
  && tar xzf /tmp/kafka.tgz -C /tmp \
  && mv /tmp/kafka_${SCALA_VERSION}-${KAFKA_VERSION} /dist/kafka \
