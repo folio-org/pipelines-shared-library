@@ -40,7 +40,7 @@ variable "os_instance_count" {
 
 variable "os_instance_type" {
   type    = string
-  default = "r7g.xlarge.elasticsearch"
+  default = "r6g.xlarge.search"
 }
 
 variable "os_ebs_volume_size" {
