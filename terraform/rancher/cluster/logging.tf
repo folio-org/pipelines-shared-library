@@ -59,7 +59,9 @@ resource "rancher2_app_v2" "elasticsearch" {
   depends_on = [
     module.eks_cluster.eks_managed_node_groups,
     rancher2_catalog_v2.elastic,
-    time_sleep.catalog_propagation
+    time_sleep.catalog_propagation,
+    # The volumeClaimTemplate names no class, so the default (encrypted gp3) must exist before the PVC is created.
+    kubernetes_storage_class_v1.gp3
   ]
   count         = var.register_in_rancher && var.enable_logging ? 1 : 0
   cluster_id    = rancher2_cluster_sync.this[0].cluster_id
