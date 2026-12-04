@@ -37,7 +37,7 @@ resource "aws_vpc_peering_connection_accepter" "rancher_accepts" {
   auto_accept               = true # Ensure auto-acceptance of the peering request.
 
   tags = merge(var.tags, {
-    Name = "${var.prefix}-jenkins-peering-accepter"
+    Name = "${var.prefix}-jenkins-peering"
   })
 }
 
