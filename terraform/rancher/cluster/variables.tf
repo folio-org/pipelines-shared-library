@@ -167,11 +167,6 @@ variable "github_client_secret" {
   description = "GitHub OAuth client Secret"
 }
 
-# variable "kubecost_licence_key" {
-#   type        = string
-#   description = "Apply business or enterprise product license key"
-# }
-
 # variable "deploy_kubecost" {
 #   type        = bool
 #   default     = false
@@ -195,8 +190,3 @@ variable "enable_monitoring" {
   default     = false
   description = "Deploy Prometheus monitor if true"
 }
-
-# variable "slack_webhook_url" {
-#   type        = string
-#   description = "Apply slack api url for slack webhook"
-# }

@@ -105,9 +105,6 @@
 #         statefulset_external_label: "kubernetes_statefulset"
 #         daemonset_external_label: "kubernetes_daemonset"
 #         pod_external_label: "kubernetes_pod"
-#       productKey:
-#         key: "${var.kubecost_licence_key}"
-#         enabled: true
 #     global:
 #       grafana:
 #         enabled: false
