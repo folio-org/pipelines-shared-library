@@ -1,10 +1,14 @@
-# Folio helm charts catalog
-resource "rancher2_catalog_v2" "folio-helm" {
+# Folio helm charts catalog (v2).
+# Served from Nexus, the same repository the pipelines use (Constants.FOLIO_HELM_V2_REPO_URL). It replaces the
+# GitHub Pages catalog https://folio-org.github.io/folio-helm, which now redirects to dev.folio.org and answers 404,
+# so Rancher could not download its index and the catalog never became active
+# ("waiting for catalog (folio-helm) to be active: 404").
+resource "rancher2_catalog_v2" "folio-helm-v2" {
   depends_on = [module.eks_cluster.eks_managed_node_groups]
   count      = var.register_in_rancher ? 1 : 0
   cluster_id = rancher2_cluster_sync.this[0].id
-  name       = "folio-helm"
-  url        = "https://folio-org.github.io/folio-helm"
+  name       = "folio-helm-v2"
+  url        = "https://repository.folio.org/repository/folio-helm-v2"
 }
 
 # Folio service helm charts catalog
