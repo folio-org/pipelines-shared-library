@@ -28,12 +28,13 @@ return namespacesList[CLUSTER]
 private static String getGitHubScriptBase() {
   return """import groovy.json.JsonSlurperClassic
 import com.cloudbees.plugins.credentials.CredentialsProvider
-import org.jenkinsci.plugins.plaincredentials.StringCredentials
+//import org.jenkinsci.plugins.plaincredentials.StringCredentials
+import org.jenkinsci.plugins.github_branch_source.GitHubAppCredentials
 import jenkins.model.Jenkins
 
 def getGithubToken(String credentialId) {
   def credential = CredentialsProvider.lookupCredentials(
-    StringCredentials.class,
+    GitHubAppCredentials.class,
     Jenkins.instance,
     null,
     null
@@ -49,7 +50,7 @@ def getGithubToken(String credentialId) {
 def fetchJson(String url, String token) {
   def connection = new URL(url).openConnection()
   connection.setRequestProperty("User-Agent", "Jenkins-Groovy-Script")
-//  connection.setRequestProperty("Authorization", "Bearer \${token}")
+  connection.setRequestProperty("Authorization", "Bearer \${token}")
   connection.setConnectTimeout(5000)
   connection.setReadTimeout(10000)
 
@@ -61,9 +62,8 @@ def fetchJson(String url, String token) {
   }
 }
 
-//def credentialId = "github-jenkins-service-user-token"
-//def token = getGithubToken(credentialId)
-def token = ""
+def credentialId = "github-jenkins-service-user"
+def token = getGithubToken(credentialId)
 """
 }
 
