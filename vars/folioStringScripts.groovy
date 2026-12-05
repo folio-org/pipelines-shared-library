@@ -49,7 +49,7 @@ def getGithubToken(String credentialId) {
 def fetchJson(String url, String token) {
   def connection = new URL(url).openConnection()
   connection.setRequestProperty("User-Agent", "Jenkins-Groovy-Script")
-  connection.setRequestProperty("Authorization", "Bearer \${token}")
+//  connection.setRequestProperty("Authorization", "Bearer \${token}")
   connection.setConnectTimeout(5000)
   connection.setReadTimeout(10000)
 
@@ -61,8 +61,9 @@ def fetchJson(String url, String token) {
   }
 }
 
-def credentialId = "github-jenkins-service-user-token"
-def token = getGithubToken(credentialId)
+//def credentialId = "github-jenkins-service-user-token"
+//def token = getGithubToken(credentialId)
+def token = ""
 """
 }
 
