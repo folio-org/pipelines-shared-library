@@ -44,7 +44,7 @@ def getGithubToken(String credentialId) {
     throw new IllegalStateException("Credential with ID '\${credentialId}' not found!")
   }
 
-  return credential.secret.plainText
+  return credential.getPassword().plainText
 }
 
 def fetchJson(String url, String token) {
