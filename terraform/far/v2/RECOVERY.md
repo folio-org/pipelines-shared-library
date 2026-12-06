@@ -17,6 +17,13 @@ Common names (defaults):
 
 `psql` inside the PostgreSQL pod connects over the local socket without a password.
 
+Do not use `terraform destroy -target` on resources of `module.far_postgres_helm`. A targeted destroy also destroys
+everything that depends on the target, and the mgr-applications release depends on the PostgreSQL StatefulSet and,
+through it, on the volume, the PV and PVC, the Kubernetes secrets and the credentials store. Destroying the release
+removes its ingress and the ALB; the next apply creates a new ALB with a new DNS name. To remove one resource, take it
+out of the state with `terraform state rm` and delete it with `kubectl` or the AWS CLI; to recreate one, use
+`terraform apply -replace=<address>`, which does not touch its dependents.
+
 Reading the credentials, whichever store keeps them:
 ```bash
 far_credentials() {
@@ -79,13 +86,20 @@ a snapshot to a separate volume, start the Bitnami image on it and move the data
      --filters "Name=tag:Name,Values=rancher-folio-applications-registry-postgres-ebs" \
      --query 'reverse(sort_by(Snapshots,&StartTime))[:10].[SnapshotId,StartTime]' --output table
    ```
-2. If the stack already manages a volume, remove it from the state; `prevent_destroy` blocks the replacement otherwise:
+2. If the stack is running, stop PostgreSQL and mgr-applications. The apply replaces the PV and the PVC, and Kubernetes
+   does not delete them while a pod uses them; the apply would wait until it times out:
+   ```bash
+   kubectl scale statefulset postgres-postgresql -n folio-applications-registry --replicas=0
+   kubectl scale deployment -n folio-applications-registry -l app.kubernetes.io/name=mgr-applications --replicas=0
+   ```
+   The apply starts PostgreSQL again; mgr-applications is started in step 6.
+3. If the stack already manages a volume, remove it from the state; `prevent_destroy` blocks the replacement otherwise:
    ```bash
    terraform state rm module.far_postgres_helm.aws_ebs_volume.postgres
    ```
-3. Set `snapshot_id = "<snapshot-id>"` in the tfvars. The mgr-applications image must not be older than the version
+4. Set `snapshot_id = "<snapshot-id>"` in the tfvars. The mgr-applications image must not be older than the version
    that migrated the database in the snapshot (`mgr_app_image_repository`, `mgr_app_image_tag`).
-4. The database keeps the passwords that it had when the snapshot was taken. Ephemeral variables are not kept in a saved
+5. The database keeps the passwords that it had when the snapshot was taken. Ephemeral variables are not kept in a saved
    plan, so apply directly instead of `plan -out`.
    - If they are the passwords in the credentials store, apply:
      ```bash
@@ -103,13 +117,15 @@ a snapshot to a separate volume, start the Bitnami image on it and move the data
      `-replace=module.far_postgres_helm.time_static.credentials_rotation` to the apply.
 
    Then rotate the passwords, see [5](#5-rotate-the-database-passwords).
-5. Check the data:
+6. Start mgr-applications, if it was stopped in step 2, and check the data. The autoscaler does not scale a deployment
+   up from zero replicas:
    ```bash
+   kubectl scale deployment -n folio-applications-registry -l app.kubernetes.io/name=mgr-applications --replicas=1
    kubectl exec -n folio-applications-registry postgres-postgresql-0 -c postgresql -- \
      psql -U far_admin -d far_db -c 'SELECT count(*) FROM application;'
    curl -s 'https://far.ci.folio.org/applications?limit=1' | jq .totalRecords
    ```
-6. Delete the old volume when it is no longer needed.
+7. Delete the old volume when it is no longer needed.
 
 ## 3. PostgreSQL or mgr-applications workload lost
 
