@@ -9,7 +9,7 @@ output "persistent_volume_name" {
 }
 
 output "persistent_volume_claim_name" {
-  description = "Name of the PersistentVolumeClaim used by the PostgreSQL release."
+  description = "Name of the PersistentVolumeClaim used by the PostgreSQL StatefulSet."
   value       = kubernetes_persistent_volume_claim_v1.postgres.metadata[0].name
 }
 
