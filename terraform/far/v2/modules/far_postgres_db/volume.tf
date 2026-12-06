@@ -97,4 +97,8 @@ resource "kubernetes_persistent_volume_claim_v1" "postgres" {
     }
     volume_name = kubernetes_persistent_volume_v1.postgres.metadata[0].name
   }
+
+  lifecycle {
+    replace_triggered_by = [kubernetes_persistent_volume_v1.postgres]
+  }
 }
