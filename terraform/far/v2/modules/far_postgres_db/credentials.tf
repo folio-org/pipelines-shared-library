@@ -1,7 +1,7 @@
 locals {
   use_secrets_manager     = var.credentials_store == "secretsmanager"
   credentials_name        = "/${var.cluster_name}/${var.namespace_name}/v2/postgres-credentials"
-  postgresql_service_name = "${var.release_name}-postgresql"
+  postgresql_service_name = var.service_name
   app_secret_name         = "${var.namespace_name}-postgres-credentials"
   auth_secret_name        = "${var.namespace_name}-postgres-auth"
   credentials_version     = time_static.credentials_rotation.unix
@@ -113,7 +113,7 @@ resource "kubernetes_secret_v1" "app" {
   data_wo_revision = local.credentials_version
 }
 
-# Passwords for the PostgreSQL chart; kept apart so the superuser password stays out of the application environment.
+# Passwords for PostgreSQL, mounted as files; kept apart so the superuser password stays out of the application environment.
 resource "kubernetes_secret_v1" "auth" {
   metadata {
     name      = local.auth_secret_name
