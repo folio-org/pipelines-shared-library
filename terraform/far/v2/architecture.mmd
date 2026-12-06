@@ -17,7 +17,7 @@ flowchart TD
                 MGR["mgr-applications (FAR mode)<br/>chart from folio-helm-v2, HPA,<br/>actuator: health, info"]
                 AppSecret["Secret …-postgres-credentials<br/>(DB_* settings)"]
                 AuthSecret["Secret …-postgres-auth<br/>(PostgreSQL passwords)"]
-                PostgreSQL["PostgreSQL<br/>Bitnami chart from folio-helm-infrastructure"]
+                PostgreSQL["PostgreSQL StatefulSet<br/>official postgres image, pinned by digest"]
                 PVC["Persistent Volume Claim"]
             end
             PV["Persistent Volume<br/>(static, Retain)"]
@@ -45,7 +45,7 @@ flowchart TD
 
     MGR -- "envFrom" --> AppSecret
     MGR -- "JDBC" --> PostgreSQL
-    PostgreSQL -- "existingSecret" --> AuthSecret
+    PostgreSQL -- "mounted files" --> AuthSecret
     PostgreSQL --> PVC
     PVC --> PV
     SC -.-> PV
