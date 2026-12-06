@@ -8,62 +8,56 @@ variable "namespace_name" {
   type        = string
 }
 
-variable "release_name" {
-  description = "Helm release name for the PostgreSQL deployment."
+variable "service_name" {
+  description = "Name of the PostgreSQL StatefulSet and Service; mgr-applications connects to this host."
   type        = string
-  default     = "postgres"
-}
-
-variable "helm_repository" {
-  description = "URL of the Helm chart repository."
-  type        = string
-  default     = "https://repository.folio.org/repository/folio-helm-infrastructure"
-}
-
-variable "helm_chart" {
-  description = "Name of the Helm chart to deploy."
-  type        = string
-  default     = "postgresql"
-}
-
-variable "chart_version" {
-  description = "Exact version of the Bitnami PostgreSQL chart to deploy."
-  type        = string
-  default     = "16.7.27"
-}
-
-variable "helm_timeout" {
-  description = "Maximum time in seconds to wait for the Helm release to deploy."
-  type        = number
-  default     = 600
+  default     = "postgres-postgresql"
 }
 
 variable "image_registry" {
-  description = "Registry of the PostgreSQL image."
+  description = "Registry of the official PostgreSQL image."
   type        = string
   default     = "docker.io"
 }
 
 variable "image_repository" {
-  description = "Repository of the PostgreSQL image."
+  description = "Repository of the official PostgreSQL image."
   type        = string
-  default     = "bitnamilegacy/postgresql"
+  default     = "library/postgres"
 }
 
 variable "image_tag" {
   description = "Tag of the PostgreSQL image."
   type        = string
-  default     = "16.4.0"
+  default     = "16.16-bookworm"
 }
 
 variable "image_digest" {
-  description = "Digest of the PostgreSQL image; when set, the image is pulled by digest."
+  description = "Digest of the PostgreSQL image; when set, the image is pulled by digest. Empty to pull by tag."
   type        = string
-  default     = ""
+  default     = "sha256:cd0e9518bda5f2ea667ff84d22795d089720c883f288e215d97ce57437e8ef37"
+}
+
+variable "memory_request" {
+  description = "Memory request of the PostgreSQL container."
+  type        = string
+  default     = "2Gi"
+}
+
+variable "memory_limit" {
+  description = "Memory limit of the PostgreSQL container."
+  type        = string
+  default     = "4Gi"
+}
+
+variable "postgres_parameters" {
+  description = "PostgreSQL server parameters passed as -c name=value; they override the built-in ones."
+  type        = map(string)
+  default     = {}
 }
 
 variable "db_username" {
-  description = "Application database username used by Helm to create a non-superuser role."
+  description = "Application database role, created on the first start of an empty volume."
   type        = string
   default     = "far_admin"
 }
@@ -201,10 +195,4 @@ variable "dlm_execution_role_arn" {
   description = "ARN of an existing IAM role for the DLM lifecycle policy. If provided, the DLM role and its policies are not created; the role must grant the snapshot permissions itself."
   type        = string
   default     = null
-}
-
-variable "extra_helm_values" {
-  description = "Additional YAML values for the PostgreSQL Helm release, applied after the built-in values. Helm deep-merges maps and replaces lists."
-  type        = string
-  default     = ""
 }

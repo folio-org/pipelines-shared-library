@@ -64,44 +64,38 @@ variable "tags" {
   }
 }
 
-variable "postgres_chart_repository" {
-  description = "Helm repository of the PostgreSQL (Bitnami) chart"
-  type        = string
-  default     = "https://repository.folio.org/repository/folio-helm-infrastructure"
-}
-
-variable "postgres_chart_version" {
-  description = "Version of the PostgreSQL Helm chart"
-  type        = string
-  default     = "16.7.27"
-}
-
 variable "postgres_image_registry" {
-  description = "Registry of the PostgreSQL image"
+  description = "Registry of the official PostgreSQL image"
   type        = string
   default     = "docker.io"
 }
 
 variable "postgres_image_repository" {
-  description = "Repository of the PostgreSQL image"
+  description = "Repository of the official PostgreSQL image"
   type        = string
-  default     = "bitnamilegacy/postgresql"
+  default     = "library/postgres"
 }
 
 variable "postgres_image_tag" {
   description = "Tag of the PostgreSQL image"
   type        = string
-  default     = "16.4.0"
+  default     = "16.16-bookworm"
 }
 
 variable "postgres_image_digest" {
-  description = "Optional digest of the PostgreSQL image; when set, the image is pulled by digest"
+  description = "Digest of the PostgreSQL image; when set, the image is pulled by digest. Empty to pull by tag"
   type        = string
-  default     = ""
+  default     = "sha256:cd0e9518bda5f2ea667ff84d22795d089720c883f288e215d97ce57437e8ef37"
+}
+
+variable "postgres_parameters" {
+  description = "PostgreSQL server parameters (name = value) that override the built-in ones, e.g. { work_mem = \"8MB\" }"
+  type        = map(string)
+  default     = {}
 }
 
 variable "ebs_encrypted" {
-  description = "Encrypt the EBS volume. Keep false to adopt an unencrypted volume, e.g. one migrated from v1; encryption cannot be changed in place"
+  description = "Encrypt the EBS volume; encryption cannot be changed in place"
   type        = bool
   default     = true
 }
@@ -110,12 +104,6 @@ variable "enable_waf" {
   description = "Create a WAF web ACL with the write header check and attach it to the ALB. Without it, restrict access to the ALB by other means, e.g. the inbound-cidrs ingress annotation"
   type        = bool
   default     = true
-}
-
-variable "postgres_extra_helm_values" {
-  description = "Additional YAML values for the PostgreSQL Helm release (e.g. image registry overrides), applied after the built-in values. Helm deep-merges maps and replaces lists"
-  type        = string
-  default     = ""
 }
 
 variable "mgr_chart_version" {
