@@ -1,7 +1,6 @@
 # FOLIO Application Registry (FAR) Terraform Module, v2
 
-v1 of this stack is in [`../v1`](../v1/README.md). To move a v1 deployment to v2 without recreating its volume, see
-[MIGRATION.md](./MIGRATION.md).
+v1 of this stack is in [`../v1`](../v1/README.md). To move a v1 deployment to v2, see [MIGRATION.md](./MIGRATION.md).
 
 ## Table of Contents
 
@@ -24,7 +23,7 @@ on an encrypted EBS volume with daily snapshots, and mgr-applications in FAR mod
 
 - Rancher project and Kubernetes namespace
 - Encrypted EBS volume (static PV), optionally created from a snapshot, with daily DLM snapshots (180-day retention)
-- PostgreSQL deployed with the Bitnami Helm chart from the `folio-helm-infrastructure` Nexus repository
+- PostgreSQL: a single-replica StatefulSet of the official `postgres` image, pinned by digest
 - mgr-applications in FAR mode; its ingress creates a dedicated ALB (`ingress_group_name`) that targets the pods
   directly, and external-dns publishes the `domain_name` record
 - WAF web ACL on the ALB: AWS managed rules, path allowlist, rate limits, write header check
@@ -59,10 +58,9 @@ on an encrypted EBS volume with daily snapshots, and mgr-applications in FAR mod
 | `mgr_app_image_repository`       | mgr-applications image repository                                                                            | folioorg/mgr-applications               |
 | `mgr_app_image_tag`              | mgr-applications image tag; not older than the version that migrated the database                           | 4.0.5                                   |
 | `mgr_app_image_digest`           | Optional mgr-applications image digest; the image is pulled by digest when set                              | ""                                      |
-| `postgres_chart_repository`      | Helm repository of the PostgreSQL chart                                                                      | folio-helm-infrastructure (Nexus)       |
-| `postgres_chart_version`         | PostgreSQL chart version                                                                                     | 16.7.27                                 |
-| `postgres_image_*`               | PostgreSQL image registry, repository, tag and optional digest                                               | docker.io/bitnamilegacy/postgresql:16.4.0 |
-| `ebs_encrypted`                  | Encrypt the EBS volume; keep `false` to adopt an unencrypted v1 volume                                       | true                                    |
+| `postgres_image_*`               | PostgreSQL image registry, repository, tag and digest; an empty digest pulls by tag                         | docker.io/library/postgres:16.16-bookworm@sha256:cd0e95… |
+| `postgres_parameters`            | PostgreSQL server parameters that override the built-in ones                                                 | {}                                      |
+| `ebs_encrypted`                  | Encrypt the EBS volume                                                                                       | true                                    |
 | `enable_waf`                     | WAF web ACL with the write header check on the ALB                                                           | true                                    |
 | `ingress_group_name`             | ALB ingress group                                                                                            | far                                     |
 | `ssl_policy`                     | TLS policy of the HTTPS listener                                                                             | ELBSecurityPolicy-TLS13-1-2-2021-06     |
@@ -73,7 +71,6 @@ on an encrypted EBS volume with daily snapshots, and mgr-applications in FAR mod
 | `ingress_extra_annotations`      | Additional ingress annotations; a built-in key is overridden                                                 | {}                                      |
 | `rancher_cluster_id`             | Rancher cluster ID; `local` for the `rancher` cluster, otherwise looked up by name                          | null                                    |
 | `dlm_execution_role_arn`         | Existing IAM role for the DLM policy; the DLM role and its policies are not created when set                | null                                    |
-| `postgres_extra_helm_values`     | Additional YAML for the PostgreSQL release, applied after the built-in values                               | ""                                      |
 
 For a complete list of variables, see the `variables.tf` file.
 
@@ -83,7 +80,7 @@ The database credentials are kept in `/<cluster_name>/<project_name>/v2/postgres
 secret or, with `credentials_store = "ssm"`, an SSM SecureString. It is the source of the Kubernetes secrets:
 
 - `<project_name>-postgres-credentials`: `DB_*` settings for mgr-applications
-- `<project_name>-postgres-auth`: `postgres-password` and `password` for the PostgreSQL chart
+- `<project_name>-postgres-auth`: `postgres-password` and `password`, mounted as files into the PostgreSQL pod
 
 The passwords are generated as ephemeral values and written with write-only attributes, so they are not stored in the
 Terraform state. A plain `terraform apply` never changes them: Terraform writes them only when the store or a Kubernetes
@@ -164,9 +161,8 @@ ingress_extra_annotations = {
   set to count because application descriptors are larger.
 - NetworkPolicies are not enforced in the cluster. Pods inside the cluster can reach the mgr-applications and
   PostgreSQL services directly, bypassing the WAF.
-- The PostgreSQL image comes from the frozen `bitnamilegacy` repository.
 
 ## Recovery Procedures
 
-See [RECOVERY.md](./RECOVERY.md): Kubernetes resources lost, restore from a snapshot, releases or secrets lost,
+See [RECOVERY.md](./RECOVERY.md): Kubernetes resources lost, restore from a snapshot, workloads or secrets lost,
 password rotation and write header rotation.
