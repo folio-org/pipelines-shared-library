@@ -46,7 +46,7 @@ module "far_postgres_helm" {
 module "far_mgr_app_helm" {
   source = "./modules/far_mgr_app"
 
-  dependencies = [module.far_postgres_helm]
+  dependencies = [module.far_postgres_helm.statefulset_name]
 
   chart_version                         = var.mgr_chart_version
   namespace_id                          = rancher2_namespace.this.id
