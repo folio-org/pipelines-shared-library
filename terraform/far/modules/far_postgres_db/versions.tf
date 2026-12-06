@@ -1,17 +1,21 @@
 terraform {
-  required_version = ">=1.6.1"
+  required_version = ">= 1.11.0"
   required_providers {
-    helm = {
-      source  = "hashicorp/helm"
-      version = "3.0.2"
-    }
     aws = {
       source  = "hashicorp/aws"
-      version = "6.5.0"
+      version = "~> 6.43"
     }
-    rancher2 = {
-      source  = "rancher/rancher2"
-      version = ">= 14.1.1, < 15"
+    helm = {
+      source  = "hashicorp/helm"
+      version = "~> 3.0"
+    }
+    kubernetes = {
+      source  = "hashicorp/kubernetes"
+      version = "~> 3.6"
+    }
+    random = {
+      source  = "hashicorp/random"
+      version = "~> 3.7"
     }
   }
 }
