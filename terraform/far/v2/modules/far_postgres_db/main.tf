@@ -40,7 +40,6 @@ locals {
     work_mem                     = "3096kB"
     log_connections              = "on"
     log_disconnections           = "on"
-    log_statement                = "ddl"
   }, var.postgres_parameters)
   secrets_dir = "/run/secrets/postgres"
 }
