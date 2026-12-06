@@ -14,6 +14,7 @@ variable "rancher_token_key" {
   description = "Rancher API token key for authentication"
   type        = string
   sensitive   = true
+  ephemeral   = true
 }
 
 variable "cluster_name" {
@@ -63,10 +64,40 @@ variable "tags" {
   }
 }
 
+variable "postgres_chart_repository" {
+  description = "Helm repository of the PostgreSQL (Bitnami) chart"
+  type        = string
+  default     = "https://repository.folio.org/repository/folio-helm-infrastructure"
+}
+
 variable "postgres_chart_version" {
   description = "Version of the PostgreSQL Helm chart"
   type        = string
-  default     = "16.7.21"
+  default     = "16.7.27"
+}
+
+variable "postgres_image_registry" {
+  description = "Registry of the PostgreSQL image"
+  type        = string
+  default     = "docker.io"
+}
+
+variable "postgres_image_repository" {
+  description = "Repository of the PostgreSQL image"
+  type        = string
+  default     = "bitnamilegacy/postgresql"
+}
+
+variable "postgres_image_tag" {
+  description = "Tag of the PostgreSQL image"
+  type        = string
+  default     = "16.4.0"
+}
+
+variable "postgres_image_digest" {
+  description = "Digest of the PostgreSQL image; when set, the image is pulled by digest"
+  type        = string
+  default     = "sha256:3ba6e6f11388778a8f9e862990833987fe477fb3e1d303407a31e7118e76354a"
 }
 
 variable "postgres_extra_helm_values" {
@@ -76,9 +107,9 @@ variable "postgres_extra_helm_values" {
 }
 
 variable "mgr_chart_version" {
-  description = "Version of the mgr-applications Helm chart"
+  description = "Version of the mgr-applications Helm chart; null installs the latest version from the repository"
   type        = string
-  default     = "0.0.15"
+  default     = null
 }
 
 variable "snapshot_id" {
@@ -94,9 +125,15 @@ variable "mgr_app_image_repository" {
 }
 
 variable "mgr_app_image_tag" {
-  description = "Docker tag for the mgr-applications image"
+  description = "Docker tag for the mgr-applications image. It must not be older than the version that migrated the database"
   type        = string
-  default     = "3.0.2"
+  default     = "4.0.5"
+}
+
+variable "mgr_app_image_digest" {
+  description = "Optional digest of the mgr-applications image; when set, the image is pulled by digest"
+  type        = string
+  default     = ""
 }
 
 variable "credentials_store" {
@@ -110,10 +147,20 @@ variable "credentials_store" {
   }
 }
 
-variable "existing_secret_name" {
-  description = "Name of existing Secrets Manager secret or SSM parameter (according to credentials_store) containing database credentials (use when restoring from snapshot)"
+variable "db_password_override" {
+  description = "Password of the application database user to write instead of a generated one, e.g. the current password of a database restored from a snapshot"
   type        = string
   default     = null
+  sensitive   = true
+  ephemeral   = true
+}
+
+variable "db_superuser_password_override" {
+  description = "Password of the postgres superuser to write instead of a generated one, e.g. the current password of a database restored from a snapshot"
+  type        = string
+  default     = null
+  sensitive   = true
+  ephemeral   = true
 }
 
 variable "enable_backups" {
@@ -171,6 +218,42 @@ variable "mgr_app_extra_java_opts" {
     "-Dlogging.level.root=INFO -Dsecure_store=AwsSsm -Dsecure_store_props=/usr/ms/aws_ss.properties",
     "-XX:MaxRAMPercentage=70.0"
   ]
+}
+
+variable "ingress_group_name" {
+  description = "ALB ingress group of FAR. A dedicated group gives FAR its own ALB, TLS policy and WAF"
+  type        = string
+  default     = "far"
+}
+
+variable "ssl_policy" {
+  description = "TLS security policy of the ALB HTTPS listener"
+  type        = string
+  default     = "ELBSecurityPolicy-TLS13-1-2-2021-06"
+}
+
+variable "far_write_header_name" {
+  description = "Name of the header that write requests must carry; the WAF blocks write requests without its expected value"
+  type        = string
+  default     = "x-far-write-token"
+}
+
+variable "waf_rate_limit" {
+  description = "Maximum number of requests from one IP address in a 5-minute window"
+  type        = number
+  default     = 2000
+}
+
+variable "waf_validate_rate_limit" {
+  description = "Maximum number of POST /applications/validate* requests from one IP address in a 5-minute window"
+  type        = number
+  default     = 100
+}
+
+variable "waf_log_retention_days" {
+  description = "Retention of the WAF logs in CloudWatch Logs, in days"
+  type        = number
+  default     = 90
 }
 
 variable "certificate_arn" {
