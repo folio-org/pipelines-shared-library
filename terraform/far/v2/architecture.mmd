@@ -1,0 +1,74 @@
+flowchart TD
+    Readers["FAR clients<br/>(reads: anyone)"]
+    Writers["CI publishing descriptors<br/>(writes: with the write header)"]
+
+    subgraph AWS["AWS (us-west-2)"]
+        DNS["Route 53<br/>far.ci.folio.org<br/>(external-dns)"]
+        WAF["WAF web ACL (enable_waf)<br/>managed rules, path allowlist,<br/>rate limits, write header check"]
+        ALB["Dedicated ALB<br/>(ingress group far, TLS 1.2/1.3)"]
+        WriteHeader["SSM SecureString<br/>…/v2/far-write-header"]
+
+        subgraph Credentials["Credentials store (credentials_store)"]
+            Store["Secrets Manager secret or SSM SecureString<br/>…/v2/postgres-credentials"]
+        end
+
+        subgraph EKS["EKS cluster rancher"]
+            subgraph Project["Rancher project / namespace folio-applications-registry"]
+                MGR["mgr-applications (FAR mode)<br/>chart from folio-helm-v2, HPA,<br/>actuator: health, info"]
+                AppSecret["Secret …-postgres-credentials<br/>(DB_* settings)"]
+                AuthSecret["Secret …-postgres-auth<br/>(PostgreSQL passwords)"]
+                PostgreSQL["PostgreSQL<br/>Bitnami chart from folio-helm-infrastructure"]
+                PVC["Persistent Volume Claim"]
+            end
+            PV["Persistent Volume<br/>(static, Retain)"]
+            SC["Storage Class<br/>(ebs.csi.aws.com)"]
+        end
+
+        EBSV["EBS volume gp3<br/>(ebs_encrypted, prevent_destroy)"]
+
+        subgraph BackupSystem["Backups"]
+            DLM["Data Lifecycle Manager<br/>daily snapshots, 180 kept"]
+            IAMRole["DLM IAM role<br/>(deletes only DLM snapshots)"]
+            ProtectionPolicy["Snapshot protection policy"]
+            Snapshots["EBS snapshots"]
+        end
+    end
+
+    Terraform["terraform apply<br/>ephemeral passwords, write-only;<br/>rotation: replace time_static.credentials_rotation"]
+
+    Readers -- "HTTPS GET" --> DNS
+    Writers -- "HTTPS POST/PUT/DELETE" --> DNS
+    DNS --> WAF
+    WAF --> ALB
+    WriteHeader -. "expected header value" .- WAF
+    ALB -- "target type ip" --> MGR
+
+    MGR -- "envFrom" --> AppSecret
+    MGR -- "JDBC" --> PostgreSQL
+    PostgreSQL -- "existingSecret" --> AuthSecret
+    PostgreSQL --> PVC
+    PVC --> PV
+    SC -.-> PV
+    PV --> EBSV
+
+    Terraform -- "writes passwords" --> Store
+    Store -- "data_wo" --> AppSecret
+    Store -- "data_wo" --> AuthSecret
+
+    IAMRole -- "permissions" --> DLM
+    ProtectionPolicy -- "denies deletion of protected snapshots" --> IAMRole
+    DLM -- "creates" --> Snapshots
+    EBSV -.-> Snapshots
+    Snapshots -. "restore (snapshot_id)" .-> EBSV
+
+    classDef critical fill:#f55,stroke:#000,stroke-width:2px;
+    classDef protected fill:#5f5,stroke:#000,stroke-width:1px;
+    classDef backup fill:#55f,stroke:#000,stroke-width:1px,color:white;
+    classDef config fill:#ff5,stroke:#000,stroke-width:1px;
+    classDef edge fill:#fa5,stroke:#000,stroke-width:1px;
+
+    class PostgreSQL,MGR critical;
+    class EBSV,Store,AppSecret,AuthSecret,WriteHeader protected;
+    class DLM,IAMRole,ProtectionPolicy,Snapshots backup;
+    class SC,PV,PVC,Terraform config;
+    class DNS,WAF,ALB edge;
