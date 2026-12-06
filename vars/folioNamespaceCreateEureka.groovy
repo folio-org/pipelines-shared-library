@@ -80,28 +80,28 @@ void call(CreateNamespaceParameters args) {
 //      String keycloakVersion = appModules.getKeycloakModule()?.getVersion()
 //      // Gateway selection comes from the GATEWAY_TYPE Jenkins parameter (args.useApisix).
 //      // folio-kong stays the default; folio-apisix is opt-in.
-//      boolean useApisix = args.useApisix
-//      String gatewayType = useApisix ? 'apisix' : 'kong'
-//      // Only the selected gateway is deployed: the platform descriptor declares both once
-//      // folio-apisix is part of eureka-components, so drop the other one from the install set.
-//      String excludedGateway = useApisix ? 'folio-kong' : 'folio-apisix'
+      boolean useApisix = args.useApisix
+      String gatewayType = useApisix ? 'apisix' : 'kong'
+      // Only the selected gateway is deployed: the platform descriptor declares both once
+      // folio-apisix is part of eureka-components, so drop the other one from the install set.
+      String excludedGateway = useApisix ? 'folio-kong' : 'folio-apisix'
 //      appModules.removeModuleByName(excludedGateway)
 //      String apisixVersion = appModules.getApisixModule()?.getVersion() ?: 'latest'
 //      String kongVersion = appModules.getKongModule()?.getVersion() ?: 'latest'
-//      if (useApisix) {
-//        logger.info("Using APISIX gateway version: ${apisixVersion}, Keycloak version: ${keycloakVersion}")
-//      } else {
-//        logger.info("Using Kong version: ${kongVersion}, Keycloak version: ${keycloakVersion}")
-//      }
-//
-//      def defaultTenantId = args.dataset ? 'fs09000000' : 'diku'
-//      boolean isRelease = (args.releaseType != null && args.releaseType != FolioRelease.SNAPSHOT)
-//      String commitHash = common.getLastCommitHash('platform-lsp', args.platformBranch)
-//
+      if (useApisix) {
+        logger.info("Using APISIX gateway version: ${apisixVersion}, Keycloak version: ${keycloakVersion}")
+      } else {
+        logger.info("Using Kong version: ${kongVersion}, Keycloak version: ${keycloakVersion}")
+      }
+
+      def defaultTenantId = args.dataset ? 'fs09000000' : 'diku'
+      boolean isRelease = (args.releaseType != null && args.releaseType != FolioRelease.SNAPSHOT)
+      String commitHash = common.getLastCommitHash('platform-lsp', args.platformBranch)
+
 //      List<Map<String, String>> installJson = appModules.getInstallJson()
-//
-//      writeJSON(file: 'used-install.json', json: installJson, pretty: 4)
-//      archiveArtifacts 'used-install.json'
+
+      writeJSON(file: 'used-install.json', json: installJson, pretty: 4)
+      archiveArtifacts 'used-install.json'
 
       EurekaNamespace namespace = new EurekaNamespace(args.clusterName, args.namespaceName)
         .withGatewayType(gatewayType)
