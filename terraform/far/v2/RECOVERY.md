@@ -10,10 +10,12 @@ Common names (defaults):
 | Namespace                   | `folio-applications-registry`                                            |
 | Credentials store           | `/rancher/folio-applications-registry/v2/postgres-credentials` (Secrets Manager secret or SSM parameter, see `credentials_store`) |
 | Write header parameter      | `/rancher/folio-applications-registry/v2/far-write-header`               |
-| PostgreSQL pods             | `app.kubernetes.io/name=postgresql,app.kubernetes.io/instance=postgres`  |
+| PostgreSQL pod              | `postgres-postgresql-0`, container `postgresql`                          |
 | mgr-applications pods       | `app.kubernetes.io/name=mgr-applications`                                |
 | Volume Terraform address    | `module.far_postgres_helm.aws_ebs_volume.postgres`                       |
 | Rotation Terraform address  | `module.far_postgres_helm.time_static.credentials_rotation`              |
+
+`psql` inside the PostgreSQL pod connects over the local socket without a password.
 
 Reading the credentials, whichever store keeps them:
 ```bash
@@ -31,7 +33,7 @@ far_credentials() {
 
 1. [Kubernetes resources lost, EBS volume exists](#1-kubernetes-resources-lost-ebs-volume-exists)
 2. [Restore the database from a snapshot](#2-restore-the-database-from-a-snapshot)
-3. [PostgreSQL or mgr-applications release lost](#3-postgresql-or-mgr-applications-release-lost)
+3. [PostgreSQL or mgr-applications workload lost](#3-postgresql-or-mgr-applications-workload-lost)
 4. [Kubernetes secrets lost](#4-kubernetes-secrets-lost)
 5. [Rotate the database passwords](#5-rotate-the-database-passwords)
 6. [Rotate the write header](#6-rotate-the-write-header)
@@ -39,7 +41,7 @@ far_credentials() {
 
 ## 1. Kubernetes resources lost, EBS volume exists
 
-The PV, PVC, secrets or releases were deleted, for example together with the cluster, while the EBS volume and the
+The PV, PVC, secrets, the PostgreSQL StatefulSet or the mgr-applications release were deleted, for example together with the cluster, while the EBS volume and the
 credentials store remain.
 
 1. Check that the volume is `available`:
@@ -64,6 +66,12 @@ credentials store remain.
 ## 2. Restore the database from a snapshot
 
 The volume is replaced with a new one created from a snapshot. The old volume is left in AWS until it is deleted manually.
+
+Only snapshots of a volume written by the official `postgres` image can be restored this way. Snapshots taken while the
+database ran the Bitnami image (v1, and v2 before the switch to the official image) keep the data directory in the
+Bitnami layout, without `postgresql.conf` and `pg_hba.conf`, and the official image does not start on them. Restore such
+a snapshot to a separate volume, start the Bitnami image on it and move the data with `pg_dump`/`pg_restore`, as in
+[MIGRATION.md](./MIGRATION.md).
 
 1. Find the snapshot. DLM snapshots carry the `Name` tag of the volume:
    ```bash
@@ -97,17 +105,17 @@ The volume is replaced with a new one created from a snapshot. The old volume is
    Then rotate the passwords, see [5](#5-rotate-the-database-passwords).
 5. Check the data:
    ```bash
-   kubectl exec -n folio-applications-registry postgres-postgresql-0 -- \
-     sh -c 'PGPASSWORD="$(cat "$POSTGRES_PASSWORD_FILE")" psql -U far_admin -d far_db -c "SELECT count(*) FROM application;"'
+   kubectl exec -n folio-applications-registry postgres-postgresql-0 -c postgresql -- \
+     psql -U far_admin -d far_db -c 'SELECT count(*) FROM application;'
    curl -s 'https://far.ci.folio.org/applications?limit=1' | jq .totalRecords
    ```
 6. Delete the old volume when it is no longer needed.
 
-## 3. PostgreSQL or mgr-applications release lost
+## 3. PostgreSQL or mgr-applications workload lost
 
-Recreate the release:
+Recreate the PostgreSQL StatefulSet or the mgr-applications release:
 ```bash
-terraform apply -replace=module.far_postgres_helm.helm_release.postgres
+terraform apply -replace=module.far_postgres_helm.kubernetes_stateful_set_v1.postgres
 terraform apply -replace=module.far_mgr_app_helm.helm_release.far_mgr_app
 ```
 
@@ -125,29 +133,24 @@ kubectl rollout restart deployment -n folio-applications-registry -l app.kuberne
 
 Replacing `time_static.credentials_rotation` makes Terraform generate new passwords and write them to the credentials
 store and the Kubernetes secrets. A plain `terraform apply` never does that. The database keeps the old passwords until
-they are changed in PostgreSQL, so mgr-applications is stopped for the rotation. The PostgreSQL pod reads its passwords
-from the mounted secret, which receives the new values soon after the apply, so the old superuser password is taken from
-the store before the apply.
+they are changed in PostgreSQL, so mgr-applications is stopped for the rotation. PostgreSQL reads the mounted
+passwords only when it initializes an empty volume.
 
-1. Stop mgr-applications and keep the current credentials:
+1. Stop mgr-applications:
    ```bash
    kubectl scale deployment -n folio-applications-registry -l app.kubernetes.io/name=mgr-applications --replicas=0
-   old=$(far_credentials)
    ```
 2. Write new passwords:
    ```bash
    terraform apply -replace=module.far_postgres_helm.time_static.credentials_rotation
-   new=$(far_credentials)
    ```
-3. Set them in PostgreSQL. The first stdin line is the old superuser password, the rest is SQL:
+3. Set them in PostgreSQL; the SQL goes through stdin, so the passwords do not appear in process arguments:
    ```bash
-   {
-     jq -r .DB_SUPERUSER_PASSWORD <<<"$old"
-     jq -r --arg q "'" '"ALTER ROLE far_admin PASSWORD \($q)\(.DB_PASSWORD)\($q);",
-                         "ALTER ROLE postgres PASSWORD \($q)\(.DB_SUPERUSER_PASSWORD)\($q);"' <<<"$new"
-   } | kubectl exec -i -n folio-applications-registry postgres-postgresql-0 -- \
-     sh -c 'read -r PGPASSWORD; export PGPASSWORD; psql -v ON_ERROR_STOP=1 -U postgres'
-   unset old new
+   far_credentials | jq -r --arg q "'" \
+     '"ALTER ROLE far_admin PASSWORD \($q)\(.DB_PASSWORD)\($q);",
+      "ALTER ROLE postgres PASSWORD \($q)\(.DB_SUPERUSER_PASSWORD)\($q);"' \
+     | kubectl exec -i -n folio-applications-registry postgres-postgresql-0 -c postgresql -- \
+         psql -v ON_ERROR_STOP=1 -U postgres
    ```
 4. Start mgr-applications. The autoscaler does not scale a deployment up from zero replicas:
    ```bash
