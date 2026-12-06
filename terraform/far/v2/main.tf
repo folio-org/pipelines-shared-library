@@ -22,8 +22,6 @@ resource "rancher2_namespace" "this" {
 module "far_postgres_helm" {
   source = "./modules/far_postgres_db"
 
-  helm_repository                = var.postgres_chart_repository
-  chart_version                  = var.postgres_chart_version
   cluster_name                   = var.cluster_name
   namespace_name                 = rancher2_namespace.this.name
   tags                           = var.tags
@@ -40,9 +38,9 @@ module "far_postgres_helm" {
   image_repository               = var.postgres_image_repository
   image_tag                      = var.postgres_image_tag
   image_digest                   = var.postgres_image_digest
+  postgres_parameters            = var.postgres_parameters
   enable_backups                 = var.enable_backups
   dlm_execution_role_arn         = var.dlm_execution_role_arn
-  extra_helm_values              = var.postgres_extra_helm_values
 }
 
 module "far_mgr_app_helm" {
