@@ -88,11 +88,11 @@ void call(CreateNamespaceParameters args) {
 //      appModules.removeModuleByName(excludedGateway)
 //      String apisixVersion = appModules.getApisixModule()?.getVersion() ?: 'latest'
 //      String kongVersion = appModules.getKongModule()?.getVersion() ?: 'latest'
-      if (useApisix) {
-        logger.info("Using APISIX gateway version: ${apisixVersion}, Keycloak version: ${keycloakVersion}")
-      } else {
-        logger.info("Using Kong version: ${kongVersion}, Keycloak version: ${keycloakVersion}")
-      }
+//      if (useApisix) {
+//        logger.info("Using APISIX gateway version: ${apisixVersion}, Keycloak version: ${keycloakVersion}")
+//      } else {
+//        logger.info("Using Kong version: ${kongVersion}, Keycloak version: ${keycloakVersion}")
+//      }
 
       def defaultTenantId = args.dataset ? 'fs09000000' : 'diku'
       boolean isRelease = (args.releaseType != null && args.releaseType != FolioRelease.SNAPSHOT)
