@@ -53,22 +53,22 @@ void call(CreateNamespaceParameters args) {
       List<Map<String, String>> branchApps = partitioned[0]
       List<Map<String, String>> farApps = partitioned[1]
 
-      Far far = new Far(this)
-      ApplicationList apps = far.getApplicationsByIds(farApps.collect { "${it.name}-${it.version}" as String })
-
-      branchApps.each { appEntry ->
-        String branch = (appEntry.version as String).substring(1)
-        Map descriptor = folioDefault.getAppDescriptorFromBranch(appEntry.name as String, branch)
-        apps.add(new Application().withDescriptor(descriptor))
-        logger.info("Resolved application '${appEntry.name}' from GitHub branch '${branch}'")
-      }
-
-      FolioInstallJson appModules = apps.getInstallJson()
-
-      platformDescriptor['eureka-components']?.each { component ->
-        appModules.addModule("${component['name']}-${component['version']}", 'enable')
-      }
-      logger.info("Added ${platformDescriptor['eureka-components']?.size() ?: 0} eureka-components to installJson")
+//      Far far = new Far(this)
+//      ApplicationList apps = far.getApplicationsByIds(farApps.collect { "${it.name}-${it.version}" as String })
+//
+//      branchApps.each { appEntry ->
+//        String branch = (appEntry.version as String).substring(1)
+//        Map descriptor = folioDefault.getAppDescriptorFromBranch(appEntry.name as String, branch)
+//        apps.add(new Application().withDescriptor(descriptor))
+//        logger.info("Resolved application '${appEntry.name}' from GitHub branch '${branch}'")
+//      }
+//
+//      FolioInstallJson appModules = apps.getInstallJson()
+//
+//      platformDescriptor['eureka-components']?.each { component ->
+//        appModules.addModule("${component['name']}-${component['version']}", 'enable')
+//      }
+//      logger.info("Added ${platformDescriptor['eureka-components']?.size() ?: 0} eureka-components to installJson")
 
       if (args.scNative) {
         String tag = (awscli.listEcrImages(Constants.AWS_REGION, 'folio-module-sidecar')).replaceAll('"', '')
