@@ -95,9 +95,21 @@ variable "postgres_image_tag" {
 }
 
 variable "postgres_image_digest" {
-  description = "Digest of the PostgreSQL image; when set, the image is pulled by digest"
+  description = "Optional digest of the PostgreSQL image; when set, the image is pulled by digest"
   type        = string
-  default     = "sha256:3ba6e6f11388778a8f9e862990833987fe477fb3e1d303407a31e7118e76354a"
+  default     = ""
+}
+
+variable "ebs_encrypted" {
+  description = "Encrypt the EBS volume. Keep false to adopt an unencrypted volume, e.g. one migrated from v1; encryption cannot be changed in place"
+  type        = bool
+  default     = true
+}
+
+variable "enable_waf" {
+  description = "Create a WAF web ACL with the write header check and attach it to the ALB. Without it, restrict access to the ALB by other means, e.g. the inbound-cidrs ingress annotation"
+  type        = bool
+  default     = true
 }
 
 variable "postgres_extra_helm_values" {
