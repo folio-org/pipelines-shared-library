@@ -53,52 +53,52 @@ void call(CreateNamespaceParameters args) {
       List<Map<String, String>> branchApps = partitioned[0]
       List<Map<String, String>> farApps = partitioned[1]
 
-//      Far far = new Far(this)
-//      ApplicationList apps = far.getApplicationsByIds(farApps.collect { "${it.name}-${it.version}" as String })
-//
-//      branchApps.each { appEntry ->
-//        String branch = (appEntry.version as String).substring(1)
-//        Map descriptor = folioDefault.getAppDescriptorFromBranch(appEntry.name as String, branch)
-//        apps.add(new Application().withDescriptor(descriptor))
-//        logger.info("Resolved application '${appEntry.name}' from GitHub branch '${branch}'")
-//      }
-//
-//      FolioInstallJson appModules = apps.getInstallJson()
-//
-//      platformDescriptor['eureka-components']?.each { component ->
-//        appModules.addModule("${component['name']}-${component['version']}", 'enable')
-//      }
-//      logger.info("Added ${platformDescriptor['eureka-components']?.size() ?: 0} eureka-components to installJson")
+      Far far = new Far(this)
+      ApplicationList apps = far.getApplicationsByIds(farApps.collect { "${it.name}-${it.version}" as String })
 
-//      if (args.scNative) {
-//        String tag = (awscli.listEcrImages(Constants.AWS_REGION, 'folio-module-sidecar')).replaceAll('"', '')
-//        logger.info("Previously built SC image is 'CUSTOM/NATIVE'. Using it for Eureka env.\nImage tag: ${tag.replace(",", "")}")
-//        appModules.removeModuleByName('folio-module-sidecar')
-//        appModules.addModule("folio-module-sidecar-${tag.replace(",", "")}", 'enable')
-//      }
-//
-//      String keycloakVersion = appModules.getKeycloakModule()?.getVersion()
-//      // Gateway selection comes from the GATEWAY_TYPE Jenkins parameter (args.useApisix).
-//      // folio-kong stays the default; folio-apisix is opt-in.
+      branchApps.each { appEntry ->
+        String branch = (appEntry.version as String).substring(1)
+        Map descriptor = folioDefault.getAppDescriptorFromBranch(appEntry.name as String, branch)
+        apps.add(new Application().withDescriptor(descriptor))
+        logger.info("Resolved application '${appEntry.name}' from GitHub branch '${branch}'")
+      }
+
+      FolioInstallJson appModules = apps.getInstallJson()
+
+      platformDescriptor['eureka-components']?.each { component ->
+        appModules.addModule("${component['name']}-${component['version']}", 'enable')
+      }
+      logger.info("Added ${platformDescriptor['eureka-components']?.size() ?: 0} eureka-components to installJson")
+
+      if (args.scNative) {
+        String tag = (awscli.listEcrImages(Constants.AWS_REGION, 'folio-module-sidecar')).replaceAll('"', '')
+        logger.info("Previously built SC image is 'CUSTOM/NATIVE'. Using it for Eureka env.\nImage tag: ${tag.replace(",", "")}")
+        appModules.removeModuleByName('folio-module-sidecar')
+        appModules.addModule("folio-module-sidecar-${tag.replace(",", "")}", 'enable')
+      }
+
+      String keycloakVersion = appModules.getKeycloakModule()?.getVersion()
+      // Gateway selection comes from the GATEWAY_TYPE Jenkins parameter (args.useApisix).
+      // folio-kong stays the default; folio-apisix is opt-in.
       boolean useApisix = args.useApisix
       String gatewayType = useApisix ? 'apisix' : 'kong'
       // Only the selected gateway is deployed: the platform descriptor declares both once
       // folio-apisix is part of eureka-components, so drop the other one from the install set.
       String excludedGateway = useApisix ? 'folio-kong' : 'folio-apisix'
-//      appModules.removeModuleByName(excludedGateway)
-//      String apisixVersion = appModules.getApisixModule()?.getVersion() ?: 'latest'
-//      String kongVersion = appModules.getKongModule()?.getVersion() ?: 'latest'
-//      if (useApisix) {
-//        logger.info("Using APISIX gateway version: ${apisixVersion}, Keycloak version: ${keycloakVersion}")
-//      } else {
-//        logger.info("Using Kong version: ${kongVersion}, Keycloak version: ${keycloakVersion}")
-//      }
+      appModules.removeModuleByName(excludedGateway)
+      String apisixVersion = appModules.getApisixModule()?.getVersion() ?: 'latest'
+      String kongVersion = appModules.getKongModule()?.getVersion() ?: 'latest'
+      if (useApisix) {
+        logger.info("Using APISIX gateway version: ${apisixVersion}, Keycloak version: ${keycloakVersion}")
+      } else {
+        logger.info("Using Kong version: ${kongVersion}, Keycloak version: ${keycloakVersion}")
+      }
 
       def defaultTenantId = args.dataset ? 'fs09000000' : 'diku'
       boolean isRelease = (args.releaseType != null && args.releaseType != FolioRelease.SNAPSHOT)
       String commitHash = common.getLastCommitHash('platform-lsp', args.platformBranch)
 
-//      List<Map<String, String>> installJson = appModules.getInstallJson()
+      List<Map<String, String>> installJson = appModules.getInstallJson()
 
       writeJSON(file: 'used-install.json', json: installJson, pretty: 4)
       archiveArtifacts 'used-install.json'
