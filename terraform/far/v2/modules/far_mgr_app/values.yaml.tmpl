@@ -1,0 +1,63 @@
+image:
+  repository: ${image_repository}
+  tag: "${image_tag}"
+extraEnvVars:
+  - name: FAR_MODE
+    value: "true"
+  - name: KONG_INTEGRATION_ENABLED
+    value: "false"
+  - name: OKAPI_INTEGRATION_ENABLED
+    value: "false"
+  - name: KC_INTEGRATION_ENABLED
+    value: "false"
+  - name: SECURITY_ENABLED
+    value: "false"
+  - name: MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE
+    value: "health,info"
+extraJavaOpts:
+%{ for opt in extra_java_opts ~}
+  - "${opt}"
+%{ endfor ~}
+integrations:
+  db:
+    enabled: true
+    existingSecret: "${db_secret_name}"
+resources:
+  limits:
+    memory: ${memory_limit}
+  requests:
+    memory: ${memory_request}
+autoscaling:
+  enabled: ${autoscaling_enabled}
+  minReplicas: ${autoscaling_min_replicas}
+  maxReplicas: ${autoscaling_max_replicas}
+  targetMemoryUtilizationPercentage: ${autoscaling_target_memory_utilization}
+pdb:
+  enabled: true
+  maxUnavailable: 1
+service:
+  type: ClusterIP
+ingress:
+  enabled: true
+  annotations:
+%{ for a in ingress_annotations ~}
+    ${a.key}: ${a.value}
+%{ endfor ~}
+  hosts:
+  - host: "${domain_name}"
+    paths:
+    - path: /*
+      pathType: ImplementationSpecific
+      servicePort: 80
+readinessProbe:
+  httpGet:
+    path: /admin/health
+    port: http
+  initialDelaySeconds: 30
+  periodSeconds: 10
+livenessProbe:
+  httpGet:
+    path: /admin/health
+    port: http
+  initialDelaySeconds: 30
+  periodSeconds: 10
