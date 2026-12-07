@@ -1,5 +1,8 @@
 # FOLIO Application Registry (FAR) Terraform Module
 
+> **Deprecated.** This is v1 of the FAR stack, kept for existing deployments. New deployments use [`../v2`](../v2/README.md);
+> to move an existing deployment to v2 without recreating its volume, see [`../v2/MIGRATION.md`](../v2/MIGRATION.md).
+
 ## Table of Contents
 
 - [Overview](#overview)
