@@ -118,6 +118,17 @@ data "aws_iam_policy_document" "state_and_read" {
     ]
     resources = ["*"]
   }
+
+  statement {
+    sid       = "ReadSSMParameters"
+    actions   = ["ssm:GetParameter"]
+    resources = [
+      "arn:aws:ssm:${local.region}:${local.account}:parameter/docker_password",
+      "arn:aws:ssm:${local.region}:${local.account}:parameter/docker_username",
+      "arn:aws:ssm:${local.region}:${local.account}:parameter/folio-kafka",
+      "arn:aws:ssm:${local.region}:${local.account}:parameter/folio-opensearch",
+    ]
+  }
 }
 
 # ---------------------------------------------------------------------------------------------------------------------
