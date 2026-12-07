@@ -132,7 +132,7 @@ data "aws_iam_policy_document" "state_and_read" {
 
   statement {
     sid       = "S3CreateBucket"
-    actions   = ["s3:CreateBucket", "s3:GetBucket", "s3:GetBucketVersioning", "s3:GetBucketAcl", "s3:GetBucketPolicy", "s3:GetBucketLocation"]
+    actions   = ["s3:CreateBucket", "s3:GetBucket", "s3:GetBucketVersioning", "s3:GetBucketAcl", "s3:GetBucketPolicy", "s3:GetBucketLocation", "s3:PutBucketCors", "s3:GetBucketCors", "s3:DeleteBucketCors"]
     resources = ["arn:aws:s3:::folio-edev-*", "arn:aws:s3:::folio-etesting-*"]
   }
 
