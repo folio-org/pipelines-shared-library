@@ -88,14 +88,14 @@ data "aws_iam_policy_document" "state_and_read" {
     condition {
       test     = "StringLike"
       variable = "s3:prefix"
-      values   = [var.state_key_prefix, "${var.state_key_prefix}/*", var.state_default_workspace_key]
+      values   = [var.state_key_prefix, "${var.state_key_prefix}/*", var.state_default_workspace_key, var.projects_key_prefix, "${var.projects_key_prefix}/*"]
     }
   }
 
   statement {
     sid       = "StateObjects"
     actions   = ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"]
-    resources = ["arn:aws:s3:::${var.state_bucket}/${var.state_key_prefix}/*"]
+    resources = ["arn:aws:s3:::${var.state_bucket}/${var.state_key_prefix}/*", "arn:aws:s3:::${var.state_bucket}/${var.projects_key_prefix}/*"]
   }
 
   statement {
