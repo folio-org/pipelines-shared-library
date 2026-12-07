@@ -133,30 +133,12 @@ data "aws_iam_policy_document" "state_and_read" {
   statement {
     sid       = "S3CreateBucket"
     actions   = [
-      "s3:CreateBucket",
-      "s3:GetBucket",
-      "s3:GetBucketVersioning",
-      "s3:GetBucketAcl",
-      "s3:GetBucketPolicy",
-      "s3:GetBucketLocation",
-      "s3:GetBucketLogging",
-      "s3:GetBucketReplication",
-      "s3:GetBucketWebsite",
-      "s3:GetBucketEncryption",
-      "s3:GetObjectLockConfiguration",
-      "s3:PutBucketCors",
-      "s3:GetBucketCors",
-      "s3:DeleteBucketCors",
-      "s3:PutBucketVersioning",
-      "s3:PutBucketLogging",
-      "s3:PutBucketReplication",
-      "s3:PutBucketWebsite",
-      "s3:DeleteBucketWebsite",
-      "s3:PutBucketEncryption",
-      "s3:PutObjectLockConfiguration",
-      "s3:PutBucketLifecycleConfiguration",
-      "s3:GetBucketLifecycleConfiguration",
-      "s3:DeleteBucketLifecycle",
+      "s3:AbortMultipartUpload",
+      "s3:Create*",
+      "s3:Delete*",
+      "s3:Get*",
+      "s3:List*",
+      "s3:Put*"
     ]
     resources = ["arn:aws:s3:::folio-edev-*", "arn:aws:s3:::folio-etesting-*"]
   }
