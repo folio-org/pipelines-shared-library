@@ -163,11 +163,17 @@ data "aws_iam_policy_document" "state_and_read" {
 
   statement {
     sid       = "WriteSSMParameters"
-    actions   = ["ssm:PutParameter", "ssm:GetParameter", "ssm:DescribeParameters"]
+    actions   = ["ssm:PutParameter", "ssm:GetParameter"]
     resources = [
       "arn:aws:ssm:${local.region}:${local.account}:parameter/folio-edev-*",
       "arn:aws:ssm:${local.region}:${local.account}:parameter/folio-etesting-*",
     ]
+  }
+
+  statement {
+    sid       = "DescribeSSMParameters"
+    actions   = ["ssm:DescribeParameters"]
+    resources = ["*"]
   }
 }
 
