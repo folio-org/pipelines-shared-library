@@ -202,9 +202,9 @@ class Constants {
   static final String JENKINS_CYPRESS_ECS_JOB = "/folioScheduledTesting/runNightlyCypressEurekaTestsECS"
   static final String JENKINS_CREATE_DAILY_SNAPSHOT_EUREKA_JOB = "/folioScheduledProvisioning/createDailySnapshotEureka"
 
-  static final String JENKINS_CREATE_NAMESPACE_FROM_BRANCH_JOB = "$JENKINS_FOLIO_RANCHER_FOLDER/manageNamespace/createNamespaceFromBranch"
+  static final String JENKINS_CREATE_NAMESPACE_FROM_BRANCH_JOB = "/namespaces/createNamespaceFromBranch"
 
-  static final String JENKINS_DELETE_NAMESPACE_JOB = "$JENKINS_FOLIO_RANCHER_FOLDER/manageNamespace/deleteNamespace"
+  static final String JENKINS_DELETE_NAMESPACE_JOB = "/namespaces/deleteNamespace"
   static final String JENKINS_DEPLOY_MODULES_FROM_JSON = "$JENKINS_FOLIO_RANCHER_FOLDER/folioDevTools/moduleDeployment/deployModulesFromJson"
 
   //PostgreSQL
