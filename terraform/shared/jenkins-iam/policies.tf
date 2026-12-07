@@ -145,7 +145,7 @@ data "aws_iam_policy_document" "state_and_read" {
 
   statement {
     sid       = "WriteSSMParameters"
-    actions   = ["ssm:PutParameter", "ssm:GetParameter", "ssm:ListTagsForResource", "ssm:TagResource", "ssm:UntagResource"]
+    actions   = ["ssm:PutParameter", "ssm:GetParameter", "ssm:DeleteParameter", "ssm:ListTagsForResource", "ssm:TagResource", "ssm:UntagResource"]
     resources = [
       "arn:aws:ssm:${local.region}:${local.account}:parameter/folio-edev-*",
       "arn:aws:ssm:${local.region}:${local.account}:parameter/folio-etesting-*",
