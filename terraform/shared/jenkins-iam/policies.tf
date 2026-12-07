@@ -129,6 +129,21 @@ data "aws_iam_policy_document" "state_and_read" {
       "arn:aws:ssm:${local.region}:${local.account}:parameter/folio-opensearch",
     ]
   }
+
+  statement {
+    sid       = "S3CreateBucket"
+    actions   = ["s3:CreateBucket", "s3:GetBucket", "s3:GetBucketVersioning", "s3:GetBucketAcl", "s3:GetBucketPolicy", "s3:GetBucketLocation"]
+    resources = ["arn:aws:s3:::folio-edev-*", "arn:aws:s3:::folio-etesting-*"]
+  }
+
+  statement {
+    sid       = "WriteSSMParameters"
+    actions   = ["ssm:PutParameter", "ssm:GetParameter", "ssm:DescribeParameters"]
+    resources = [
+      "arn:aws:ssm:${local.region}:${local.account}:parameter/folio-edev-*",
+      "arn:aws:ssm:${local.region}:${local.account}:parameter/folio-etesting-*",
+    ]
+  }
 }
 
 # ---------------------------------------------------------------------------------------------------------------------
