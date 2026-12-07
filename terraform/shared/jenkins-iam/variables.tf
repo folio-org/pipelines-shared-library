@@ -68,6 +68,12 @@ variable "state_key_prefix" {
   description = "workspace_key_prefix of terraform/rancher/cluster backend"
 }
 
+variable "projects_key_prefix" {
+  type        = string
+  default     = "folio-rancher/projects"
+  description = "workspace_key_prefix of terraform/rancher/projects backend"
+}
+
 variable "state_default_workspace_key" {
   type        = string
   default     = "terraform.tfstate"
