@@ -129,6 +129,40 @@ data "aws_iam_policy_document" "state_and_read" {
       "arn:aws:ssm:${local.region}:${local.account}:parameter/folio-opensearch",
     ]
   }
+
+  statement {
+    sid       = "S3CreateBucket"
+    actions   = [
+      "s3:AbortMultipartUpload",
+      "s3:Create*",
+      "s3:Delete*",
+      "s3:Get*",
+      "s3:List*",
+      "s3:Put*"
+    ]
+    resources = ["arn:aws:s3:::folio-edev-*", "arn:aws:s3:::folio-etesting-*"]
+  }
+
+  statement {
+    sid       = "WriteSSMParameters"
+    actions   = ["ssm:PutParameter", "ssm:GetParameter", "ssm:DeleteParameter", "ssm:ListTagsForResource", "ssm:TagResource", "ssm:UntagResource"]
+    resources = [
+      "arn:aws:ssm:${local.region}:${local.account}:parameter/folio-edev-*",
+      "arn:aws:ssm:${local.region}:${local.account}:parameter/folio-etesting-*",
+    ]
+  }
+
+  statement {
+    sid       = "DescribeSSMParameters"
+    actions   = ["ssm:DescribeParameters"]
+    resources = ["*"]
+  }
+
+  statement {
+    sid       = "Route53HostedZone"
+    actions   = ["route53:ListResourceRecordSets", "route53:ChangeResourceRecordSets", "route53:DeleteResourceRecordSets", "route53:GetChange"]
+    resources = ["arn:aws:route53:::hostedzone/*", "arn:aws:route53:::change/*"]
+  }
 }
 
 # ---------------------------------------------------------------------------------------------------------------------
