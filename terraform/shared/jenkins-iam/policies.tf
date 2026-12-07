@@ -157,6 +157,12 @@ data "aws_iam_policy_document" "state_and_read" {
     actions   = ["ssm:DescribeParameters"]
     resources = ["*"]
   }
+
+  statement {
+    sid       = "Route53HostedZone"
+    actions   = ["route53:ListResourceRecordSets", "route53:ChangeResourceRecordSets", "route53:DeleteResourceRecordSets", "route53:GetChange"]
+    resources = ["arn:aws:route53:::hostedzone/*", "arn:aws:route53:::change/*"]
+  }
 }
 
 # ---------------------------------------------------------------------------------------------------------------------
