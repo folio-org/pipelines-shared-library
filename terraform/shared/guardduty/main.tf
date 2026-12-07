@@ -82,3 +82,55 @@ resource "aws_iam_role_policy" "findings_forwarder" {
   role   = aws_iam_role.findings_forwarder.id
   policy = data.aws_iam_policy_document.put_events.json
 }
+
+resource "aws_guardduty_filter" "jenkins_agents_buildah" {
+  name        = "jenkins-agents-buildah-fileless-exec"
+  description = "buildah in werf runs its chroot helpers from memfd during Jenkins image builds"
+  detector_id = aws_guardduty_detector.this.id
+  action      = "ARCHIVE"
+  rank        = 1
+  tags        = var.tags
+
+  finding_criteria {
+    criterion {
+      field  = "type"
+      equals = ["DefenseEvasion:Runtime/FilelessExecution"]
+    }
+    criterion {
+      field  = "resource.kubernetesDetails.kubernetesWorkloadDetails.namespace"
+      equals = ["jenkins-agents"]
+    }
+    criterion {
+      field  = "resource.kubernetesDetails.kubernetesWorkloadDetails.containers.image"
+      equals = ["ghcr.io/werf/werf:2-stable"]
+    }
+    criterion {
+      field  = "service.runtimeDetails.process.executablePath"
+      equals = ["memfd:buildah-chroot-exec", "memfd:buildah-chroot-runtime"]
+    }
+  }
+}
+
+resource "aws_guardduty_filter" "rancher_cattle_unauthenticated" {
+  name        = "rancher-cattle-unauthenticated-binding"
+  description = "Rancher agent binds system:unauthenticated to the cattle-unauthenticated UI settings role"
+  detector_id = aws_guardduty_detector.this.id
+  action      = "ARCHIVE"
+  rank        = 2
+  tags        = var.tags
+
+  finding_criteria {
+    criterion {
+      field  = "type"
+      equals = ["Policy:Kubernetes/AnonymousAccessGranted"]
+    }
+    criterion {
+      field  = "resource.kubernetesDetails.kubernetesUserDetails.username"
+      equals = ["system:serviceaccount:cattle-system:cattle"]
+    }
+    criterion {
+      field  = "service.action.kubernetesApiCallAction.requestUri"
+      equals = ["/apis/rbac.authorization.k8s.io/v1/clusterrolebindings"]
+    }
+  }
+}
