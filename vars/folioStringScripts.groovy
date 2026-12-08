@@ -163,12 +163,12 @@ static String getModuleId(String moduleName) {
 static String getModulesList(String reference, boolean includeUi = false){
   return """import groovy.json.JsonSlurperClassic
 import com.cloudbees.plugins.credentials.CredentialsProvider
-import org.jenkinsci.plugins.plaincredentials.StringCredentials
+import org.jenkinsci.plugins.github_branch_source.GitHubAppCredentials
 import jenkins.model.Jenkins
 
 def getGithubToken(String credentialId) {
   def credential = CredentialsProvider.lookupCredentials(
-    StringCredentials.class,
+    GitHubAppCredentials.class,
     Jenkins.instance,
     null,
     null
@@ -178,7 +178,7 @@ def getGithubToken(String credentialId) {
     throw new IllegalStateException("Credential with ID '\${credentialId}' not found!")
   }
 
-  return credential.secret.plainText
+  return credential.getPassword().plainText
 }
 
 def fetchAllModules(String initialUrl, String token) {
@@ -236,7 +236,7 @@ def filterModules(List<String> modules, String platform, boolean includeUi) {
 
 def apiUrl = "https://api.github.com/orgs/folio-org/repos"
 def perPage = 100
-def credentialId = "github-jenkins-service-user-token"
+def credentialId = "github-jenkins-service-user"
 def platform = "${reference}" // Provided at runtime
 def includeUi = ${includeUi}   // Injected at generation time; only buildPush opts in
 
