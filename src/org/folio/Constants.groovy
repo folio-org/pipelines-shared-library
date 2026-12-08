@@ -200,7 +200,7 @@ class Constants {
 
   static final String JENKINS_FOLIO_RANCHER_FOLDER = '/folioRancher'
   static final String JENKINS_CYPRESS_ECS_JOB = "/folioScheduledTesting/runNightlyCypressEurekaTestsECS"
-  static final String JENKINS_CREATE_DAILY_SNAPSHOT_EUREKA_JOB = "/folioScheduledProvisioning/createDailySnapshotEureka"
+  static final String JENKINS_CREATE_DAILY_SNAPSHOT_EUREKA_JOB = "/schedule/createDailySnapshotEureka"
 
   static final String JENKINS_CREATE_NAMESPACE_FROM_BRANCH_JOB = "/namespaces/createNamespaceFromBranch"
 
