@@ -163,7 +163,6 @@ static String getModuleId(String moduleName) {
 static String getModulesList(String reference, boolean includeUi = false){
   return """import groovy.json.JsonSlurperClassic
 import com.cloudbees.plugins.credentials.CredentialsProvider
-//import org.jenkinsci.plugins.plaincredentials.StringCredentials
 import org.jenkinsci.plugins.github_branch_source.GitHubAppCredentials
 import jenkins.model.Jenkins
 
@@ -179,7 +178,6 @@ def getGithubToken(String credentialId) {
     throw new IllegalStateException("Credential with ID '\${credentialId}' not found!")
   }
 
-//  return credential.secret.plainText
   return credential.getPassword().plainText
 }
 
