@@ -92,7 +92,13 @@ String selectJavaBasedOnAgent(String agent_name) {
 }
 
 void checkEcrRepoExistence(String repo_name) {
-  folioHelm.withK8sClient {
+  // Use the dedicated ECR credentials. jenkins-service-user (Constants.AWS_CREDENTIALS_ID, used by
+  // folioHelm.withK8sClient) no longer has ECR permissions and fails with AccessDeniedException.
+  withCredentials([[$class           : 'AmazonWebServicesCredentialsBinding',
+                    credentialsId    : Constants.ECR_FOLIO_REPOSITORY_CREDENTIALS_ID,
+                    accessKeyVariable: 'AWS_ACCESS_KEY_ID',
+                    secretKeyVariable: 'AWS_SECRET_ACCESS_KEY']]) {
+    // isEcrRepoExist returns the CLI exit status: non-zero means the repository is missing
     if (awscli.isEcrRepoExist(Constants.AWS_REGION, repo_name)) {
       println("ECR repo for ${repo_name} doesn't exist, starting creating...")
       awscli.createEcrRepo(Constants.AWS_REGION, repo_name)

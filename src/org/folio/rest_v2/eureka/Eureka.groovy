@@ -527,19 +527,43 @@ class Eureka extends Base {
         /** Module ID to update */
         String staleModuleId = item['id'] // save stale module id for descriptor removal
 
+        String newModuleId = "${module.name}-${module.version}"
+        // The descriptor built by the pipeline. If present, embed it so mgr-applications never has to download it.
+        Map inlineDescriptor = module.descriptor ? (module.descriptor[0] as Map) : null
+
         // Update Module properties
-        item['url'] = "${Constants.EUREKA_REGISTRY_DESCRIPTORS_URL}${module.name}-${module.version}"
-        item['id'] = "${module.name}-${module.version}"
+        item['id'] = newModuleId
         item['version'] = module.version
+        if (!inlineDescriptor) {
+          // Legacy fallback: mgr-applications downloads the descriptor by URL. The eureka-registry host is
+          // decommissioned (descriptors now go to the private s3://descriptor-registry bucket), so callers
+          // must set module.descriptor.
+          logger.warning("No in-memory descriptor for ${newModuleId}, falling back to registry URL")
+          item['url'] = "${Constants.EUREKA_REGISTRY_DESCRIPTORS_URL}${newModuleId}"
+        }
         logger.info("Updated Module info:\n${item}")
 
-        // Remove stale module descriptor from Updated Application Descriptor
-        for (descriptor in (appDescriptor[descriptorsKey] ?: [])) {
-          if (descriptor['id'] == staleModuleId) {
-            logger.info("Removing stale module descriptor \"${descriptor['id']}\" from Updated Application Descriptor")
-            appDescriptor[descriptorsKey].remove(descriptor)
-            break
+        // Remove the stale descriptor, and any copy of the new one, before embedding
+        // Plain loop instead of removeAll{}: the logger step must not run inside a non-CPS closure.
+        List currentDescriptors = (appDescriptor[descriptorsKey] ?: []) as List
+        List keptDescriptors = []
+        for (descriptor in currentDescriptors) {
+          if (descriptor['id'] == staleModuleId || descriptor['id'] == newModuleId) {
+            logger.info("Removing module descriptor \"${descriptor['id']}\" from Updated Application Descriptor")
+          } else {
+            keptDescriptors.add(descriptor)
           }
+        }
+        if (appDescriptor.containsKey(descriptorsKey) || inlineDescriptor) {
+          appDescriptor[descriptorsKey] = keptDescriptors
+        }
+
+        if (inlineDescriptor) {
+          if (inlineDescriptor['id'] != newModuleId) {
+            throw new IllegalStateException("Module descriptor id '${inlineDescriptor['id']}' does not match module id '${newModuleId}'")
+          }
+          appDescriptor[descriptorsKey].add(inlineDescriptor)
+          logger.info("Embedded module descriptor \"${newModuleId}\" into ${descriptorsKey}")
         }
         break
       }

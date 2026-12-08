@@ -46,11 +46,32 @@ locals {
     "${data.aws_eip.rancher_nat.public_ip}/32",
   ]
 
+  # compact()/trimspace() so an empty or sloppy var.admin_users ("" or "a, b,") yields no bogus
+  # "arn:...:user/" entry. A cluster applied with admin_users="" previously got exactly that in aws-auth
+  # and no usable admins (folio-jenkins-agents, 2026-12-04).
+  admin_users = compact([for user in split(",", var.admin_users) : trimspace(user)])
+
+  # Admin users get an EKS access entry (API auth, survives aws-auth rewrites) in addition to the legacy
+  # aws-auth mapping. The principal running Terraform is excluded: enable_cluster_creator_admin_permissions
+  # already creates its entry, and EKS rejects a second entry for the same principal.
+  admin_access_entries = {
+    for user in local.admin_users : user => {
+      principal_arn = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:user/${user}"
+      policy_associations = {
+        cluster_admin = {
+          policy_arn   = "arn:aws:eks::aws:cluster-access-policy/AmazonEKSClusterAdminPolicy"
+          access_scope = { type = "cluster" }
+        }
+      }
+    }
+    if "arn:aws:iam::${data.aws_caller_identity.current.account_id}:user/${user}" != data.aws_caller_identity.current.arn
+  }
+
   admin_users_map = [
-    for user in split(",", var.admin_users) : {
+    for user in local.admin_users : {
       userarn  = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:user/${user}"
       username = user
-      groups   = user == "rancher-port-forward" ? ["rancher-port-forward"] : ["system:masters"]
+      groups   = ["system:masters"]
     }
   ]
   testing_cluster  = "folio-testing"
@@ -180,6 +201,9 @@ module "eks_cluster" {
 
   # Enable cluster creator admin permissions via access entries
   enable_cluster_creator_admin_permissions = true
+
+  # Cluster-admin access entries for var.admin_users (see local.admin_access_entries)
+  access_entries = local.admin_access_entries
 
   cluster_security_group_additional_rules = {
     ingress_nodes_ephemeral_ports_tcp = {

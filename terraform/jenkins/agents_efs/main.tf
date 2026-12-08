@@ -36,7 +36,7 @@ module "yarn_cache" {
   k8s_pvc_name      = "yarn-cache-pvc"
   pv_capacity       = "10Gi"
   pv_reclaim_policy = "Retain"
-  k8s_storage_class = ""
+  k8s_storage_class = "efs-static" # non-empty on purpose: "" is dropped by the provider and the cluster default (gp3) gets injected into the PVC
   k8s_namespace     = "jenkins-agents"
 }
 
@@ -57,6 +57,6 @@ module "maven_cache" {
   k8s_pvc_name      = "maven-cache-pvc"
   pv_capacity       = "10Gi"
   pv_reclaim_policy = "Retain"
-  k8s_storage_class = ""
+  k8s_storage_class = "efs-static" # non-empty on purpose: "" is dropped by the provider and the cluster default (gp3) gets injected into the PVC
   k8s_namespace     = "jenkins-agents"
 }

@@ -147,6 +147,10 @@ class Constants {
   static String EUREKA_REGISTRY_URL = 'https://eureka-registry.ci.folio.org/'
   static String EUREKA_REGISTRY_DESCRIPTORS_URL = EUREKA_REGISTRY_URL + 'descriptors/'
   static String EUREKA_REGISTRY_APP_DESCRIPTORS_URL = EUREKA_REGISTRY_URL + 'apps/'
+  // S3-backed module descriptor registry (IAM user 'descriptor-registry', policy 'descriptor-registry-s3-rw')
+  static String EUREKA_DESCRIPTOR_REGISTRY_BUCKET = 'descriptor-registry'
+  static String EUREKA_DESCRIPTOR_REGISTRY_PREFIX = 'descriptors/'
+  static String EUREKA_DESCRIPTOR_REGISTRY_CREDENTIALS_ID = 'descriptor-registry'
   static List<String> EUREKA_MODULE_SOURCES = ['GitHub/folio-org', 'DockerHub/folioci', 'DockerHub/folioorg', 'ECR']
 
   static String RANCHER_API_URL = 'https://rancher.ci.folio.org/v3'
