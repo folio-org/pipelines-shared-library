@@ -95,6 +95,14 @@ resource "aws_wafv2_web_acl" "far" {
             count {}
           }
         }
+
+        # Descriptor bodies match this rule as false positives; FAR does not fetch URLs from request bodies.
+        rule_action_override {
+          name = "EC2MetaDataSSRF_BODY"
+          action_to_use {
+            count {}
+          }
+        }
       }
     }
 
