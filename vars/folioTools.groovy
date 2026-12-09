@@ -243,7 +243,7 @@ def addGithubTeamsToRancherProjectMembersList(String teams, String project) {
         members.each { member ->
           client.post(Constants.RANCHER_API_URL + "/projectroletemplatebindings", ["roleTemplateId"  : project == 'sprint' ? 'read-only' : "project-member",
                                                                                    "projectId"       : projectInfo,
-                                                                                   "groupPrincipalId": "github_team://" + member], rancher_headers)
+                                                                                   "groupPrincipalId": "${Constants.RANCHER_AUTH_PROVIDER}_team://${member}".toString()], rancher_headers)
         }
       }
     }

@@ -14,7 +14,7 @@ resource "rancher2_project_role_template_binding" "default" {
   name               = "github-team-${var.github_team_ids[count.index]}-binding"
   role_template_id   = "project-owner"
   project_id         = rancher2_project.this.id
-  group_principal_id = "github_team://${var.github_team_ids[count.index]}"
+  group_principal_id = "${var.rancher_auth_provider}_team://${var.github_team_ids[count.index]}"
 }
 
 resource "rancher2_project_role_template_binding" "read-only" {
@@ -22,7 +22,7 @@ resource "rancher2_project_role_template_binding" "read-only" {
   name               = "github-team-folio-org-binding"
   role_template_id   = "read-only"
   project_id         = rancher2_project.this.id
-  group_principal_id = "github_org://${var.github_org_id}"
+  group_principal_id = "${var.rancher_auth_provider}_org://${var.github_org_id}"
 }
 
 # Create a new rancher2 Namespace assigned to cluster project
