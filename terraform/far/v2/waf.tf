@@ -18,6 +18,14 @@ resource "aws_ssm_parameter" "far_write_header" {
 locals {
   validate_path_prefix = "/applications/validate"
   waf_log_group_name   = "aws-waf-logs-${var.project_name}"
+
+  common_rule_set_body_rules = [
+    "SizeRestrictions_BODY",
+    "EC2MetaDataSSRF_BODY",
+    "GenericLFI_BODY",
+    "GenericRFI_BODY",
+    "CrossSiteScripting_BODY",
+  ]
 }
 
 resource "aws_wafv2_web_acl" "far" {
@@ -88,19 +96,15 @@ resource "aws_wafv2_web_acl" "far" {
         vendor_name = "AWS"
         name        = "AWSManagedRulesCommonRuleSet"
 
-        # Application descriptors are larger than the 8 KB body limit of this rule.
-        rule_action_override {
-          name = "SizeRestrictions_BODY"
-          action_to_use {
-            count {}
-          }
-        }
-
-        # Descriptor bodies match this rule as false positives; FAR does not fetch URLs from request bodies.
-        rule_action_override {
-          name = "EC2MetaDataSSRF_BODY"
-          action_to_use {
-            count {}
+        # Request bodies are application and module descriptors: larger than the 8 KB body limit and full of URLs and
+        # paths that the body rules read as attacks. FAR stores them as JSON and does not fetch or execute their content.
+        dynamic "rule_action_override" {
+          for_each = local.common_rule_set_body_rules
+          content {
+            name = rule_action_override.value
+            action_to_use {
+              count {}
+            }
           }
         }
       }
