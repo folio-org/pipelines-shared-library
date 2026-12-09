@@ -1,5 +1,23 @@
+data "http" "github_meta" {
+  count = length(var.github_hook_cidrs) == 0 ? 1 : 0
+
+  url             = "https://api.github.com/meta"
+  request_headers = { Accept = "application/vnd.github+json" }
+
+  lifecycle {
+    postcondition {
+      condition     = self.status_code == 200
+      error_message = "Could not read https://api.github.com/meta to get the GitHub hooks ranges; set github_hook_cidrs."
+    }
+  }
+}
+
 locals {
   availability_zones = ["${var.region}a", "${var.region}b"]
+
+  github_hook_cidrs = length(var.github_hook_cidrs) > 0 ? var.github_hook_cidrs : [
+    for cidr in jsondecode(data.http.github_meta[0].response_body).hooks : cidr if can(cidrnetmask(cidr))
+  ]
 }
 
 module "network" {
@@ -40,7 +58,7 @@ module "alb" {
   jenkins_sg_id       = module.jenkins_ec2.security_group_id
   tags                = var.tags
   certificate_arn     = var.certificate_arn
-  github_hook_cidrs   = var.github_hook_cidrs
+  github_hook_cidrs   = local.github_hook_cidrs
 }
 
 module "route53" {
