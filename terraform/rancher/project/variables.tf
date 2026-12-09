@@ -62,6 +62,12 @@ variable "github_org_id" {
   description = "Global GitHub folio-org team id"
 }
 
+variable "rancher_auth_provider" {
+  type        = string
+  default     = "folio-org"
+  description = "Name of the Rancher GitHub auth provider (authconfig). Used as the principal ID prefix, e.g. folio-org_team://<id>. The legacy value was 'github'."
+}
+
 # PostgreSQL variables
 variable "enable_rw_split" {
   type        = bool

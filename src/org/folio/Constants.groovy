@@ -125,6 +125,10 @@ class Constants {
 
   //Rancher
   static String RANCHER_TOKEN_ID = 'rancher-token'
+  // Name of the Rancher GitHub auth provider (authconfig). It is the prefix of principal IDs, e.g. folio-org_team://<id>.
+  // The legacy provider was named 'github' (github_team://<id>), which no longer resolves. Keep in sync with
+  // var.rancher_auth_provider in terraform/rancher/project.
+  static String RANCHER_AUTH_PROVIDER = 'folio-org'
 
   static String EBSCO_KB_CREDENTIALS_ID = 'cypress-apidvcorp-api-key'
 
