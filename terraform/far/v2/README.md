@@ -159,6 +159,9 @@ ingress_extra_annotations = {
   measure until writes are authorized with ALB JWT validation, which needs a newer AWS Load Balancer Controller.
 - The WAF on an ALB inspects only the first 8 KB of a request body; `SizeRestrictions_BODY` of the common rule set is
   set to count because application descriptors are larger.
+- `EC2MetaDataSSRF_BODY` of the common rule set is set to count: descriptor bodies, e.g. of
+  `POST /applications/validate-descriptors`, match it as false positives. FAR does not fetch URLs from request bodies,
+  and writes still require the write header.
 - NetworkPolicies are not enforced in the cluster. Pods inside the cluster can reach the mgr-applications and
   PostgreSQL services directly, bypassing the WAF.
 
