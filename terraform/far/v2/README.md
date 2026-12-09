@@ -157,11 +157,11 @@ ingress_extra_annotations = {
 
 - The write header value is stored in the Terraform state and in the WAF web ACL configuration. It is a temporary
   measure until writes are authorized with ALB JWT validation, which needs a newer AWS Load Balancer Controller.
-- The WAF on an ALB inspects only the first 8 KB of a request body; `SizeRestrictions_BODY` of the common rule set is
-  set to count because application descriptors are larger.
-- `EC2MetaDataSSRF_BODY` of the common rule set is set to count: descriptor bodies, e.g. of
-  `POST /applications/validate-descriptors`, match it as false positives. FAR does not fetch URLs from request bodies,
-  and writes still require the write header.
+- The body rules of the common rule set (`SizeRestrictions_BODY`, `EC2MetaDataSSRF_BODY`, `GenericLFI_BODY`,
+  `GenericRFI_BODY`, `CrossSiteScripting_BODY`) are set to count. Request bodies are descriptors: larger than the 8 KB
+  the WAF inspects on an ALB, and full of URLs and paths these rules read as attacks, e.g. in
+  `POST /applications/validate-descriptors`. FAR stores them as JSON and does not fetch or execute their content;
+  writes still require the write header, and the rules for the URI, query string and headers still block.
 - NetworkPolicies are not enforced in the cluster. Pods inside the cluster can reach the mgr-applications and
   PostgreSQL services directly, bypassing the WAF.
 
