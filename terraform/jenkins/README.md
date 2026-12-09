@@ -80,10 +80,12 @@ Initial admin password: `sudo cat /var/lib/jenkins/secrets/initialAdminPassword`
 | `route53_zone_id`     | Route53 Hosted Zone ID                               | `string`       | `ci.folio.org` zone             |
 | `route53_record_name` | Fully qualified domain name for Jenkins              | `string`       | `"jenkins.ci.folio.org"`        |
 | `certificate_arn`     | ARN of the SSL certificate for ALB                   | `string`       | `*.ci.folio.org` ACM cert       |
-| `github_hook_cidrs`   | IPv4 `hooks` ranges from https://api.github.com/meta | `list(string)` | current GitHub hook ranges      |
+| `github_hook_cidrs`   | IPv4 ranges allowed to call `/github-webhook`; empty = the IPv4 `hooks` ranges of https://api.github.com/meta | `list(string)` | `[]` |
 | `tags`                | Tags for AWS resources                               | `map(any)`     | `{Terraform, Project, Team}`    |
 
-Update `github_hook_cidrs` when GitHub changes its `hooks` ranges:
+By default the ranges are read from the GitHub meta API at plan time, so a `terraform apply` picks up a change of
+GitHub's `hooks` ranges. When the number of ranges changes, the ALB allow rules (3 ranges each) are recreated, which
+can reject webhook deliveries for a few seconds. Set `github_hook_cidrs` to pin the list:
 ```shell
 curl -s https://api.github.com/meta | jq '.hooks | map(select(contains(":") | not))'
 ```
