@@ -78,16 +78,8 @@ variable "certificate_arn" {
 
 variable "github_hook_cidrs" {
   type        = list(string)
-  description = "IPv4 'hooks' ranges from https://api.github.com/meta allowed to call /github-webhook/."
-  default = [
-    "9.234.106.48/28",
-    "9.234.98.160/28",
-    "9.234.98.176/28",
-    "192.30.252.0/22",
-    "185.199.108.0/22",
-    "140.82.112.0/20",
-    "143.55.64.0/20"
-  ]
+  description = "IPv4 ranges allowed to call /github-webhook/. Empty means the IPv4 'hooks' ranges from https://api.github.com/meta, read at plan time."
+  default     = []
 }
 
 variable "tags" {

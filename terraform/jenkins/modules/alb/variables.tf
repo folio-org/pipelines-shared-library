@@ -31,6 +31,11 @@ variable "certificate_arn" {
 variable "github_hook_cidrs" {
   type        = list(string)
   description = "IPv4 ranges allowed to call /github-webhook/."
+
+  validation {
+    condition     = length(var.github_hook_cidrs) > 0 && length(var.github_hook_cidrs) <= 60
+    error_message = "github_hook_cidrs must hold 1 to 60 ranges: the allow rules use priorities 20-39, 3 ranges each."
+  }
 }
 
 variable "tags" {
