@@ -67,6 +67,7 @@ locals {
     iam-pass       = data.aws_iam_policy_document.iam_pass.json
     iam-misc       = data.aws_iam_policy_document.iam_misc.json
     kms-and-extras = data.aws_iam_policy_document.kms_and_extras.json
+    rds            = data.aws_iam_policy_document.rds.json
   }
 }
 
@@ -556,6 +557,94 @@ data "aws_iam_policy_document" "kms_and_extras" {
       ]
       resources = ["arn:aws:cognito-idp:${local.region}:${local.account}:userpool/*"]
     }
+  }
+}
+
+# ---------------------------------------------------------------------------------------------------------------------
+# RDS database management (parameter groups, clusters, instances)
+# ---------------------------------------------------------------------------------------------------------------------
+data "aws_iam_policy_document" "rds" {
+  statement {
+    sid = "RdsParameterGroups"
+    actions = [
+      "rds:CreateDBParameterGroup",
+      "rds:DescribeDBParameterGroups",
+      "rds:DeleteDBParameterGroup",
+      "rds:ModifyDBParameterGroup",
+      "rds:AddTagsToResource",
+      "rds:RemoveTagsFromResource",
+      "rds:ListTagsForResource",
+    ]
+    resources = ["arn:aws:rds:${local.region}:${local.account}:pg:*"]
+  }
+
+  statement {
+    sid = "RdsClusterParameterGroups"
+    actions = [
+      "rds:CreateDBClusterParameterGroup",
+      "rds:DescribeDBClusterParameterGroups",
+      "rds:DeleteDBClusterParameterGroup",
+      "rds:ModifyDBClusterParameterGroup",
+      "rds:AddTagsToResource",
+      "rds:RemoveTagsFromResource",
+      "rds:ListTagsForResource",
+    ]
+    resources = ["arn:aws:rds:${local.region}:${local.account}:cluster-pg:*"]
+  }
+
+  statement {
+    sid = "RdsClusters"
+    actions = [
+      "rds:CreateDBCluster",
+      "rds:DescribeDBClusters",
+      "rds:DeleteDBCluster",
+      "rds:ModifyDBCluster",
+      "rds:AddTagsToResource",
+      "rds:RemoveTagsFromResource",
+      "rds:ListTagsForResource",
+      "rds:CreateDBClusterSnapshot",
+      "rds:DescribeDBClusterSnapshots",
+      "rds:DeleteDBClusterSnapshot",
+    ]
+    resources = ["arn:aws:rds:${local.region}:${local.account}:cluster:*"]
+  }
+
+  statement {
+    sid = "RdsInstances"
+    actions = [
+      "rds:CreateDBInstance",
+      "rds:DescribeDBInstances",
+      "rds:DeleteDBInstance",
+      "rds:ModifyDBInstance",
+      "rds:AddTagsToResource",
+      "rds:RemoveTagsFromResource",
+      "rds:ListTagsForResource",
+    ]
+    resources = ["arn:aws:rds:${local.region}:${local.account}:db:*"]
+  }
+
+  statement {
+    sid = "RdsSubnetGroups"
+    actions = [
+      "rds:CreateDBSubnetGroup",
+      "rds:DescribeDBSubnetGroups",
+      "rds:DeleteDBSubnetGroup",
+      "rds:ModifyDBSubnetGroup",
+    ]
+    resources = ["arn:aws:rds:${local.region}:${local.account}:subgrp:*"]
+  }
+
+  statement {
+    sid = "RdsSecurityGroups"
+    actions = [
+      "rds:CreateDBSecurityGroup",
+      "rds:DescribeDBSecurityGroups",
+      "rds:DeleteDBSecurityGroup",
+      "rds:ModifyDBSecurityGroup",
+      "rds:AuthorizeDBSecurityGroupIngress",
+      "rds:RevokeDBSecurityGroupIngress",
+    ]
+    resources = ["arn:aws:rds:${local.region}:${local.account}:secgrp:*"]
   }
 }
 
