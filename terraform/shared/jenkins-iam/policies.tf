@@ -636,6 +636,14 @@ data "aws_iam_policy_document" "rds" {
     resources = ["arn:aws:rds:${local.region}:${local.account}:cluster-snapshot:*"]
   }
 
+  # The aws provider reads global-cluster membership for every aws_rds_cluster during refresh. Global-cluster ARNs
+  # are region-less, so the region segment is empty.
+  statement {
+    sid       = "RdsGlobalClustersRead"
+    actions   = ["rds:DescribeGlobalClusters"]
+    resources = ["arn:aws:rds::${local.account}:global-cluster:*"]
+  }
+
   # A cluster instance (aws_rds_cluster_instance) is created with CreateDBInstance, which is authorised against the
   # instance AND the cluster, parameter group and subnet group it joins.
   statement {
