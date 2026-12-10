@@ -152,6 +152,22 @@ data "aws_iam_policy_document" "state_and_read" {
     ]
   }
 
+  # Last-seen commit SHAs used by folioHashCommitCheck (folioQualityGates and other scheduled pipelines) to decide
+  # whether anything changed since the previous run. The pipeline creates the parameters on first write, so
+  # PutParameter is required. No delete/tag rights are needed.
+  statement {
+    sid     = "BuildShaTracking"
+    actions = ["ssm:GetParameter", "ssm:PutParameter"]
+    resources = [
+      "arn:aws:ssm:${local.region}:${local.account}:parameter/platform-lsp",
+      "arn:aws:ssm:${local.region}:${local.account}:parameter/Hash-Commit",
+      "arn:aws:ssm:${local.region}:${local.account}:parameter/Hash-Commit-*",
+      "arn:aws:ssm:${local.region}:${local.account}:parameter/PLATFORM_LSP_SHA",
+      "arn:aws:ssm:${local.region}:${local.account}:parameter/FOLIO_INTEGRATION_TESTS_SHA",
+      "arn:aws:ssm:${local.region}:${local.account}:parameter/STRIPES_TESTING_SHA",
+    ]
+  }
+
   statement {
     sid       = "DescribeSSMParameters"
     actions   = ["ssm:DescribeParameters"]
