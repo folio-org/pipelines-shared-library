@@ -606,11 +606,18 @@ data "aws_iam_policy_document" "rds" {
       "rds:AddTagsToResource",
       "rds:RemoveTagsFromResource",
       "rds:ListTagsForResource",
-      "rds:CreateDBClusterSnapshot",
-      "rds:DescribeDBClusterSnapshots",
-      "rds:DeleteDBClusterSnapshot",
+      "rds:RestoreDBClusterFromSnapshot",
+      "rds:RemoveFromGlobalCluster",
     ]
     resources = ["arn:aws:rds:${local.region}:${local.account}:cluster:*"]
+  }
+
+  statement {
+    sid = "RdsClusterSnapshots"
+    actions = [
+      "rds:DescribeDBClusterSnapshots",
+    ]
+    resources = ["arn:aws:rds:${local.region}:${local.account}:cluster-snapshot:*"]
   }
 
   statement {
@@ -623,8 +630,17 @@ data "aws_iam_policy_document" "rds" {
       "rds:AddTagsToResource",
       "rds:RemoveTagsFromResource",
       "rds:ListTagsForResource",
+      "rds:RestoreDBInstanceFromDBSnapshot",
     ]
     resources = ["arn:aws:rds:${local.region}:${local.account}:db:*"]
+  }
+
+  statement {
+    sid = "RdsInstanceSnapshots"
+    actions = [
+      "rds:DescribeDBSnapshots",
+    ]
+    resources = ["arn:aws:rds:${local.region}:${local.account}:snapshot:*"]
   }
 
   statement {
