@@ -596,6 +596,21 @@ data "aws_iam_policy_document" "rds" {
     resources = ["arn:aws:rds:${local.region}:${local.account}:cluster-pg:*"]
   }
 
+  # RestoreDBClusterFromSnapshot is authorised against every resource it references: the target cluster, the SOURCE
+  # snapshot, the cluster parameter group and the subnet group. Missing any one fails with AccessDenied on it.
+  statement {
+    sid     = "RdsRestoreFromSnapshot"
+    actions = ["rds:RestoreDBClusterFromSnapshot"]
+    resources = [
+      "arn:aws:rds:${local.region}:${local.account}:cluster:*",
+      "arn:aws:rds:${local.region}:${local.account}:cluster-snapshot:*",
+      "arn:aws:rds:${local.region}:${local.account}:cluster-pg:*",
+      "arn:aws:rds:${local.region}:${local.account}:subgrp:*",
+    ]
+  }
+
+  # CreateDBCluster / ModifyDBCluster are authorised against the cluster AND the parameter group and subnet group
+  # they reference, so those ARNs are listed here too.
   statement {
     sid = "RdsClusters"
     actions = [
@@ -606,10 +621,13 @@ data "aws_iam_policy_document" "rds" {
       "rds:AddTagsToResource",
       "rds:RemoveTagsFromResource",
       "rds:ListTagsForResource",
-      "rds:RestoreDBClusterFromSnapshot",
       "rds:RemoveFromGlobalCluster",
     ]
-    resources = ["arn:aws:rds:${local.region}:${local.account}:cluster:*"]
+    resources = [
+      "arn:aws:rds:${local.region}:${local.account}:cluster:*",
+      "arn:aws:rds:${local.region}:${local.account}:cluster-pg:*",
+      "arn:aws:rds:${local.region}:${local.account}:subgrp:*",
+    ]
   }
 
   statement {
@@ -620,6 +638,8 @@ data "aws_iam_policy_document" "rds" {
     resources = ["arn:aws:rds:${local.region}:${local.account}:cluster-snapshot:*"]
   }
 
+  # A cluster instance (aws_rds_cluster_instance) is created with CreateDBInstance, which is authorised against the
+  # instance AND the cluster, parameter group and subnet group it joins.
   statement {
     sid = "RdsInstances"
     actions = [
@@ -630,9 +650,13 @@ data "aws_iam_policy_document" "rds" {
       "rds:AddTagsToResource",
       "rds:RemoveTagsFromResource",
       "rds:ListTagsForResource",
-      "rds:RestoreDBInstanceFromDBSnapshot",
     ]
-    resources = ["arn:aws:rds:${local.region}:${local.account}:db:*"]
+    resources = [
+      "arn:aws:rds:${local.region}:${local.account}:db:*",
+      "arn:aws:rds:${local.region}:${local.account}:cluster:*",
+      "arn:aws:rds:${local.region}:${local.account}:pg:*",
+      "arn:aws:rds:${local.region}:${local.account}:subgrp:*",
+    ]
   }
 
   statement {
@@ -665,6 +689,26 @@ data "aws_iam_policy_document" "rds" {
       "rds:RevokeDBSecurityGroupIngress",
     ]
     resources = ["arn:aws:rds:${local.region}:${local.account}:secgrp:*"]
+  }
+
+  # storage_encrypted = true uses the AWS-managed aws/rds key. RDS creates a grant on that key using the caller's
+  # credentials during the restore (CloudTrail shows CreateGrant by the user), so the caller needs CreateGrant and
+  # DescribeKey. The data-key and decrypt operations are done by RDS through that grant, not by this identity.
+  # The resource stays key/* because the managed key id is not known in advance; kms:ViaService limits these to
+  # calls RDS makes on the caller's behalf, not direct key use.
+  statement {
+    sid = "RdsKmsForEncryptedStorage"
+    actions = [
+      "kms:CreateGrant",
+      "kms:DescribeKey",
+    ]
+    resources = ["arn:aws:kms:${local.region}:${local.account}:key/*"]
+
+    condition {
+      test     = "StringEquals"
+      variable = "kms:ViaService"
+      values   = ["rds.${local.region}.amazonaws.com"]
+    }
   }
 }
 
