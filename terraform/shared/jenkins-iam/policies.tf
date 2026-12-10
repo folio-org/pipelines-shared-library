@@ -68,8 +68,6 @@ locals {
     iam-misc       = data.aws_iam_policy_document.iam_misc.json
     kms-and-extras = data.aws_iam_policy_document.kms_and_extras.json
     rds            = data.aws_iam_policy_document.rds.json
-    msk            = data.aws_iam_policy_document.msk.json
-    opensearch     = data.aws_iam_policy_document.opensearch.json
   }
 }
 
@@ -709,82 +707,6 @@ data "aws_iam_policy_document" "rds" {
       variable = "kms:ViaService"
       values   = ["rds.${local.region}.amazonaws.com"]
     }
-  }
-}
-
-# ---------------------------------------------------------------------------------------------------------------------
-# MSK (Managed Streaming for Kafka) management
-# ---------------------------------------------------------------------------------------------------------------------
-data "aws_iam_policy_document" "msk" {
-  statement {
-    sid = "MskClusterManagement"
-    actions = [
-      "kafka:CreateCluster",
-      "kafka:DescribeCluster",
-      "kafka:DescribeClusters",
-      "kafka:DeleteCluster",
-      "kafka:UpdateClusterConfiguration",
-      "kafka:ListClusters",
-      "kafka:TagResource",
-      "kafka:UntagResource",
-      "kafka:ListTagsForResource",
-    ]
-    resources = ["arn:aws:kafka:${local.region}:${local.account}:cluster/*"]
-  }
-
-  statement {
-    sid = "MskConfigurationManagement"
-    actions = [
-      "kafka:CreateConfiguration",
-      "kafka:DescribeConfiguration",
-      "kafka:DescribeConfigurations",
-      "kafka:DeleteConfiguration",
-      "kafka:ListConfigurations",
-      "kafka:TagResource",
-      "kafka:UntagResource",
-      "kafka:ListTagsForResource",
-    ]
-    resources = ["arn:aws:kafka:${local.region}:${local.account}:configuration/*"]
-  }
-
-  statement {
-    sid = "MskListOperations"
-    actions = [
-      "kafka:ListBootstrapBrokers",
-      "kafka:ListKafkaVersions",
-    ]
-    resources = ["*"]
-  }
-}
-
-# ---------------------------------------------------------------------------------------------------------------------
-# OpenSearch domain management
-# ---------------------------------------------------------------------------------------------------------------------
-data "aws_iam_policy_document" "opensearch" {
-  statement {
-    sid = "OpenSearchDomainManagement"
-    actions = [
-      "es:CreateElasticsearchDomain",
-      "es:DescribeElasticsearchDomain",
-      "es:DescribeElasticsearchDomains",
-      "es:DeleteElasticsearchDomain",
-      "es:UpdateElasticsearchDomainConfig",
-      "es:ListDomainNames",
-      "es:ListElasticsearchVersions",
-      "es:AddTags",
-      "es:RemoveTags",
-      "es:ListTags",
-    ]
-    resources = ["arn:aws:es:${local.region}:${local.account}:domain/*"]
-  }
-
-  statement {
-    sid = "OpenSearchDescribeOperations"
-    actions = [
-      "es:DescribeReservedElasticsearchInstances",
-      "es:DescribeReservedElasticsearchInstanceOfferings",
-    ]
-    resources = ["*"]
   }
 }
 
