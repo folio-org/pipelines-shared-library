@@ -88,6 +88,10 @@ locals {
   # Define dedicated node groups for quality gate namespaces
   dedicated_node_groups = ["cicypress", "cikarate", "cypress"]
 
+  # Determine if SES policy should be attached (only for edev and etesting clusters)
+  ses_enabled_clusters = ["folio-edev", "folio-etesting"]
+  should_attach_ses_policy = contains(local.ses_enabled_clusters, terraform.workspace)
+
   # Function to create dedicated node group configuration
   create_dedicated_node_group = {
     for group in local.dedicated_node_groups : "eks_node_group_${group}" => {
@@ -95,12 +99,16 @@ locals {
       description = "EKS managed node group for CI ${title(group)} env"
       ami_type    = "AL2023_x86_64_STANDARD"
 
-      iam_role_additional_policies = {
-        AmazonSSMFullAccess = "arn:aws:iam::aws:policy/AmazonSSMFullAccess"
-        S3BucketAccess      = aws_iam_policy.s3_bucket_access.arn
-        ECRPullThroughCache = aws_iam_policy.ecr_pull_through_cache.arn
-        SESEmailAccess      = aws_iam_policy.ses_email_access.arn
-      }
+      iam_role_additional_policies = merge(
+        {
+          AmazonSSMFullAccess = "arn:aws:iam::aws:policy/AmazonSSMFullAccess"
+          S3BucketAccess      = aws_iam_policy.s3_bucket_access.arn
+          ECRPullThroughCache = aws_iam_policy.ecr_pull_through_cache.arn
+        },
+        local.should_attach_ses_policy ? {
+          SESEmailAccess = aws_iam_policy.ses_email_access.arn
+        } : {}
+      )
 
       capacity_type = var.eks_nodes_type
       block_device_mappings = {
@@ -292,12 +300,16 @@ module "eks_cluster" {
       max_size     = var.eks_nodes_group_size.max_size
       desired_size = var.eks_nodes_group_size.desired_size
 
-      iam_role_additional_policies = {
-        AmazonSSMFullAccess = "arn:aws:iam::aws:policy/AmazonSSMFullAccess"
-        S3BucketAccess      = aws_iam_policy.s3_bucket_access.arn
-        ECRPullThroughCache = aws_iam_policy.ecr_pull_through_cache.arn
-        SESEmailAccess      = aws_iam_policy.ses_email_access.arn
-      }
+      iam_role_additional_policies = merge(
+        {
+          AmazonSSMFullAccess = "arn:aws:iam::aws:policy/AmazonSSMFullAccess"
+          S3BucketAccess      = aws_iam_policy.s3_bucket_access.arn
+          ECRPullThroughCache = aws_iam_policy.ecr_pull_through_cache.arn
+        },
+        local.should_attach_ses_policy ? {
+          SESEmailAccess = aws_iam_policy.ses_email_access.arn
+        } : {}
+      )
 
       # For future schedule https://registry.terraform.io/modules/terraform-aws-modules/eks/aws/latest/submodules/eks-managed-node-group#input_schedules
     }
