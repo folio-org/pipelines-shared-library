@@ -212,6 +212,7 @@ class Configurations extends Kong {
    * Stores the Reporting app database configuration (scope "ui-ldp.admin", key "dbinfo")
    * in mod-settings. mod-reporting reads this record on every request, so the database
    * connection no longer has to be entered manually in Settings -> Database configuration.
+   * A failure to apply the setting is logged as a warning and does not fail the pipeline.
    *
    * @param tenant The tenant for which the reporting database configuration is to be set.
    */
@@ -232,8 +233,11 @@ class Configurations extends Kong {
     try {
       upsertSettingsEntry(tenant, LDP_SETTINGS_SCOPE, LDP_SETTINGS_KEY, value)
     } catch (RequestException e) {
-      logger.error("Setting '${LDP_SETTINGS_SCOPE}/${LDP_SETTINGS_KEY}' " +
-        "on tenant ${tenant.tenantId} can not be applied: ${e.getMessage()}. Status code: ${e.statusCode}")
+      // Not fatal on purpose: Logger.error() aborts the pipeline via steps.error(), and the reporting database
+      // connection is only a convenience that can still be entered manually in Settings -> Database configuration.
+      logger.warning("Setting '${LDP_SETTINGS_SCOPE}/${LDP_SETTINGS_KEY}' " +
+        "on tenant ${tenant.tenantId} can not be applied, continuing without it " +
+        "(set it manually in Settings -> Database configuration): ${e.getMessage()}. Status code: ${e.statusCode}")
     }
 
     return this

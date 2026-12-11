@@ -13,6 +13,7 @@ import org.folio.rest_v2.eureka.Keycloak
 import org.folio.rest_v2.eureka.kong.Applications
 import org.folio.rest_v2.eureka.kong.Edge
 import org.folio.utilities.Logger
+import org.folio.utilities.SidecarImages
 
 import static groovy.json.JsonOutput.prettyPrint
 import static groovy.json.JsonOutput.toJson
@@ -71,10 +72,26 @@ void call(CreateNamespaceParameters args) {
       logger.info("Added ${platformDescriptor['eureka-components']?.size() ?: 0} eureka-components to installJson")
 
       if (args.scNative) {
-        String tag = (awscli.listEcrImages(Constants.AWS_REGION, 'folio-module-sidecar')).replaceAll('"', '')
-        logger.info("Previously built SC image is 'CUSTOM/NATIVE'. Using it for Eureka env.\nImage tag: ${tag.replace(",", "")}")
+        // The platform descriptor pins the sidecar line for this platform branch (e.g. 4.1.x on snapshot).
+        // Only a native image from that line is acceptable: the newest push in the shared ECR repo may belong to
+        // another release line (a 3.0.x image needs MOD_USERS_KEYCLOAK_URL and breaks permission lookups otherwise).
+        String pinnedScVersion = appModules.getModuleByName('folio-module-sidecar')?.getVersion()
+        List<String> scTagPrefixes = SidecarImages.tagPrefixes(pinnedScVersion)
+        if (!scTagPrefixes) {
+          logger.warning("Platform descriptor does not pin a parsable folio-module-sidecar version ('${pinnedScVersion}'). " +
+            "Falling back to the newest native image in ECR regardless of its version line")
+        }
+
+        String tag = awscli.listEcrImages(Constants.AWS_REGION, 'folio-module-sidecar', scTagPrefixes)
+        if (!tag) {
+          logger.error("No native folio-module-sidecar image found in ECR for the line pinned by platform branch " +
+            "'${args.platformBranch}' (${pinnedScVersion}, accepted tag prefixes: ${scTagPrefixes ?: 'any'}). " +
+            "Build a native sidecar image for that line or run with SC_NATIVE=false")
+        }
+        logger.info("Previously built SC image is 'CUSTOM/NATIVE'. Using it for Eureka env.\n" +
+          "Descriptor pin: ${pinnedScVersion}, accepted tag prefixes: ${scTagPrefixes ?: 'any'}\nImage tag: ${tag}")
         appModules.removeModuleByName('folio-module-sidecar')
-        appModules.addModule("folio-module-sidecar-${tag.replace(",", "")}", 'enable')
+        appModules.addModule("folio-module-sidecar-${tag}", 'enable')
       }
 
       String keycloakVersion = appModules.getKeycloakModule()?.getVersion()

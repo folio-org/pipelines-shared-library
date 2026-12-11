@@ -3,6 +3,7 @@ import org.folio.models.EurekaNamespace
 import org.folio.models.RancherNamespace
 import org.folio.models.module.FolioModule
 import org.folio.utilities.Logger
+import org.folio.utilities.SidecarImages
 
 import java.time.LocalDateTime
 
@@ -314,9 +315,13 @@ String generateModuleValues(RancherNamespace ns, String moduleName, String modul
       ]
     ]
 
-    //MOD_USERS_KEYCLOAK_URL is required by folio-module-sidecar only on Sunflower (R1-2025).
-    //Newer releases discover mod-users-keycloak dynamically (MODSIDECAR-211). See RANCHER-3171.
-    if (ns.configExtensions.contains('sunflower')) {
+    //MOD_USERS_KEYCLOAK_URL is required by older folio-module-sidecar lines (3.x, used on Sunflower R1-2025).
+    //Newer lines (4.x) discover mod-users-keycloak dynamically (MODSIDECAR-211). See RANCHER-3171.
+    //Decide by the sidecar version that is actually deployed, not by the release: a 3.x image on a snapshot
+    //namespace otherwise dials mod-users-keycloak:8081 and every permission lookup times out (504 from Kong).
+    //The 'sunflower' extension is only a fallback for versions that cannot be parsed.
+    String deployedSidecarVersion = ns.getModules().getModuleByName('folio-module-sidecar').getVersion()
+    if (SidecarImages.requiresUsersKeycloakUrl(deployedSidecarVersion, ns.configExtensions.contains('sunflower'))) {
       List sidecarExtraEnvVars = (moduleConfig.sidecarContainers.eureka.extraEnvVars ?: []) as List
       sidecarExtraEnvVars.add([
         name     : 'MOD_USERS_KEYCLOAK_URL',

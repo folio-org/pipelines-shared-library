@@ -1,4 +1,5 @@
 import org.folio.Constants
+import org.folio.utilities.SidecarImages
 
 // Getting the kubeconfig file from the AWS EKS cluster.
 String getKubeConfig(String region, String cluster_name) {
@@ -46,9 +47,22 @@ void createEcrRepo(String region, String repo_name) {
         --lifecycle-policy-text '{\"rules\":[{\"rulePriority\":1,\"description\":\"Remove untagged images older than 1 day\",\"selection\":{\"tagStatus\":\"untagged\",\"countType\":\"sinceImagePushed\",\"countUnit\":\"days\",\"countNumber\":1},\"action\":{\"type\":\"expire\"}}]}'"
 }
 
-String listEcrImages(String region, String repo_name) {
+/**
+ * Returns the tag of the most recently pushed image in an ECR repository.
+ *
+ * For 'folio-module-sidecar' only native images ('...-native.<sha>') are considered and the result can be
+ * restricted to a version line via tagPrefixes (see SidecarImages.tagPrefixes). Sorting is done locally because
+ * the AWS CLI applies --query to every result page separately, so a server-side sort_by is only correct within
+ * a single page of results.
+ *
+ * @param tagPrefixes sidecar only: acceptable tag prefixes in order of preference; empty means any native image
+ * @return the tag; for the sidecar an empty string when no native image matches
+ */
+String listEcrImages(String region, String repo_name, List<String> tagPrefixes = []) {
   if (repo_name == 'folio-module-sidecar') {
-    return sh(script: """aws ecr describe-images --region ${region} --repository-name ${repo_name} --query 'sort_by(imageDetails, &imagePushedAt)[*].imageTags[0]' --output json | grep native | tail -1""", returnStdout: true).trim()
+    String listing = sh(script: "aws ecr describe-images --region ${region} --repository-name ${repo_name} " +
+      "--query 'imageDetails[*].[imagePushedAt,imageTags[0]]' --output text", returnStdout: true)
+    return SidecarImages.latestNativeTag(listing, tagPrefixes) ?: ''
   } else {
   return sh(script: "aws ecr describe-images --region ${region} --repository-name ${repo_name} --query 'sort_by(imageDetails,& imagePushedAt)[-1].imageTags[0]' --output json", returnStdout: true).trim()
   }
