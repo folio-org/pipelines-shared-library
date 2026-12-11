@@ -200,3 +200,29 @@ data "aws_iam_policy_document" "s3_bucket_policy" {
     ]
   }
 }
+
+# SES email policy for node group
+resource "aws_iam_policy" "ses_email_access" {
+  name        = join("-", [terraform.workspace, "ses-email-policy"])
+  description = "SES email send policy for EKS nodes"
+  policy      = data.aws_iam_policy_document.ses_email_policy.json
+
+  tags = merge(
+    {
+      Name = "ses-email-policy"
+    },
+    var.tags
+  )
+}
+
+data "aws_iam_policy_document" "ses_email_policy" {
+  statement {
+    sid    = "SESEmailAccess"
+    effect = "Allow"
+    actions = [
+      "ses:SendEmail",
+      "ses:SendRawEmail"
+    ]
+    resources = ["*"]
+  }
+}
