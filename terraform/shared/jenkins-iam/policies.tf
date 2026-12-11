@@ -67,6 +67,7 @@ locals {
     iam-pass       = data.aws_iam_policy_document.iam_pass.json
     iam-misc       = data.aws_iam_policy_document.iam_misc.json
     kms-and-extras = data.aws_iam_policy_document.kms_and_extras.json
+    rds            = data.aws_iam_policy_document.rds.json
   }
 }
 
@@ -555,6 +556,164 @@ data "aws_iam_policy_document" "kms_and_extras" {
         "cognito-idp:UntagResource",
       ]
       resources = ["arn:aws:cognito-idp:${local.region}:${local.account}:userpool/*"]
+    }
+  }
+}
+
+# ---------------------------------------------------------------------------------------------------------------------
+# RDS database management (parameter groups, clusters, instances)
+# ---------------------------------------------------------------------------------------------------------------------
+data "aws_iam_policy_document" "rds" {
+  statement {
+    sid = "RdsParameterGroups"
+    actions = [
+      "rds:CreateDBParameterGroup",
+      "rds:DescribeDBParameterGroups",
+      "rds:DescribeDBParameters",
+      "rds:DeleteDBParameterGroup",
+      "rds:ModifyDBParameterGroup",
+      "rds:AddTagsToResource",
+      "rds:RemoveTagsFromResource",
+      "rds:ListTagsForResource",
+    ]
+    resources = ["arn:aws:rds:${local.region}:${local.account}:pg:*"]
+  }
+
+  statement {
+    sid = "RdsClusterParameterGroups"
+    actions = [
+      "rds:CreateDBClusterParameterGroup",
+      "rds:DescribeDBClusterParameterGroups",
+      "rds:DescribeDBClusterParameters",
+      "rds:DeleteDBClusterParameterGroup",
+      "rds:ModifyDBClusterParameterGroup",
+      "rds:AddTagsToResource",
+      "rds:RemoveTagsFromResource",
+      "rds:ListTagsForResource",
+    ]
+    resources = ["arn:aws:rds:${local.region}:${local.account}:cluster-pg:*"]
+  }
+
+  # RestoreDBClusterFromSnapshot is authorised against every resource it references: the target cluster, the SOURCE
+  # snapshot, the cluster parameter group and the subnet group. Missing any one fails with AccessDenied on it.
+  statement {
+    sid     = "RdsRestoreFromSnapshot"
+    actions = ["rds:RestoreDBClusterFromSnapshot"]
+    resources = [
+      "arn:aws:rds:${local.region}:${local.account}:cluster:*",
+      "arn:aws:rds:${local.region}:${local.account}:cluster-snapshot:*",
+      "arn:aws:rds:${local.region}:${local.account}:cluster-pg:*",
+      "arn:aws:rds:${local.region}:${local.account}:subgrp:*",
+    ]
+  }
+
+  # CreateDBCluster / ModifyDBCluster are authorised against the cluster AND the parameter group and subnet group
+  # they reference, so those ARNs are listed here too.
+  statement {
+    sid = "RdsClusters"
+    actions = [
+      "rds:CreateDBCluster",
+      "rds:DescribeDBClusters",
+      "rds:DeleteDBCluster",
+      "rds:ModifyDBCluster",
+      "rds:AddTagsToResource",
+      "rds:RemoveTagsFromResource",
+      "rds:ListTagsForResource",
+      "rds:RemoveFromGlobalCluster",
+    ]
+    resources = [
+      "arn:aws:rds:${local.region}:${local.account}:cluster:*",
+      "arn:aws:rds:${local.region}:${local.account}:cluster-pg:*",
+      "arn:aws:rds:${local.region}:${local.account}:subgrp:*",
+    ]
+  }
+
+  statement {
+    sid = "RdsClusterSnapshots"
+    actions = [
+      "rds:DescribeDBClusterSnapshots",
+    ]
+    resources = ["arn:aws:rds:${local.region}:${local.account}:cluster-snapshot:*"]
+  }
+
+  # The aws provider reads global-cluster membership for every aws_rds_cluster during refresh. Global-cluster ARNs
+  # are region-less, so the region segment is empty.
+  statement {
+    sid       = "RdsGlobalClustersRead"
+    actions   = ["rds:DescribeGlobalClusters"]
+    resources = ["arn:aws:rds::${local.account}:global-cluster:*"]
+  }
+
+  # A cluster instance (aws_rds_cluster_instance) is created with CreateDBInstance, which is authorised against the
+  # instance AND the cluster, parameter group and subnet group it joins.
+  statement {
+    sid = "RdsInstances"
+    actions = [
+      "rds:CreateDBInstance",
+      "rds:DescribeDBInstances",
+      "rds:DeleteDBInstance",
+      "rds:ModifyDBInstance",
+      "rds:AddTagsToResource",
+      "rds:RemoveTagsFromResource",
+      "rds:ListTagsForResource",
+    ]
+    resources = [
+      "arn:aws:rds:${local.region}:${local.account}:db:*",
+      "arn:aws:rds:${local.region}:${local.account}:cluster:*",
+      "arn:aws:rds:${local.region}:${local.account}:pg:*",
+      "arn:aws:rds:${local.region}:${local.account}:subgrp:*",
+    ]
+  }
+
+  statement {
+    sid = "RdsInstanceSnapshots"
+    actions = [
+      "rds:DescribeDBSnapshots",
+    ]
+    resources = ["arn:aws:rds:${local.region}:${local.account}:snapshot:*"]
+  }
+
+  statement {
+    sid = "RdsSubnetGroups"
+    actions = [
+      "rds:CreateDBSubnetGroup",
+      "rds:DescribeDBSubnetGroups",
+      "rds:DeleteDBSubnetGroup",
+      "rds:ModifyDBSubnetGroup",
+    ]
+    resources = ["arn:aws:rds:${local.region}:${local.account}:subgrp:*"]
+  }
+
+  statement {
+    sid = "RdsSecurityGroups"
+    actions = [
+      "rds:CreateDBSecurityGroup",
+      "rds:DescribeDBSecurityGroups",
+      "rds:DeleteDBSecurityGroup",
+      "rds:ModifyDBSecurityGroup",
+      "rds:AuthorizeDBSecurityGroupIngress",
+      "rds:RevokeDBSecurityGroupIngress",
+    ]
+    resources = ["arn:aws:rds:${local.region}:${local.account}:secgrp:*"]
+  }
+
+  # storage_encrypted = true uses the AWS-managed aws/rds key. RDS creates a grant on that key using the caller's
+  # credentials during the restore (CloudTrail shows CreateGrant by the user), so the caller needs CreateGrant and
+  # DescribeKey. The data-key and decrypt operations are done by RDS through that grant, not by this identity.
+  # The resource stays key/* because the managed key id is not known in advance; kms:ViaService limits these to
+  # calls RDS makes on the caller's behalf, not direct key use.
+  statement {
+    sid = "RdsKmsForEncryptedStorage"
+    actions = [
+      "kms:CreateGrant",
+      "kms:DescribeKey",
+    ]
+    resources = ["arn:aws:kms:${local.region}:${local.account}:key/*"]
+
+    condition {
+      test     = "StringEquals"
+      variable = "kms:ViaService"
+      values   = ["rds.${local.region}.amazonaws.com"]
     }
   }
 }
