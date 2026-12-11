@@ -99,6 +99,7 @@ locals {
         AmazonSSMFullAccess = "arn:aws:iam::aws:policy/AmazonSSMFullAccess"
         S3BucketAccess      = aws_iam_policy.s3_bucket_access.arn
         ECRPullThroughCache = aws_iam_policy.ecr_pull_through_cache.arn
+        SESEmailAccess      = aws_iam_policy.ses_email_access.arn
       }
 
       capacity_type = var.eks_nodes_type
@@ -295,6 +296,7 @@ module "eks_cluster" {
         AmazonSSMFullAccess = "arn:aws:iam::aws:policy/AmazonSSMFullAccess"
         S3BucketAccess      = aws_iam_policy.s3_bucket_access.arn
         ECRPullThroughCache = aws_iam_policy.ecr_pull_through_cache.arn
+        SESEmailAccess      = aws_iam_policy.ses_email_access.arn
       }
 
       # For future schedule https://registry.terraform.io/modules/terraform-aws-modules/eks/aws/latest/submodules/eks-managed-node-group#input_schedules
