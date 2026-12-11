@@ -24,6 +24,9 @@ properties([
     booleanParam(name: 'RETRY_FAILED', defaultValue: false, description: "(Optional) Retry failed tests"),
     booleanParam(name: 'DESTROY_AFTER', defaultValue: true, description: '(Optional) Set to false to not destroy namespace after tests execution'),
     choice(name: 'GATEWAY_TYPE', choices: ['kong', 'apisix'], description: '(Eureka only) API gateway in the target namespace.'),
+    booleanParam(name: 'SEND_SLACK_NOTIFICATION', defaultValue: false, description: '(Optional) Send the results to Slack. Always enabled for scheduled (timer) runs'),
+    booleanParam(name: 'SEND_TEAMS_SLACK_NOTIFICATION', defaultValue: false, description: '(Optional) Send per-team results to Slack. Always enabled for scheduled (timer) runs'),
+    booleanParam(name: 'SYNC_WITH_JIRA', defaultValue: false, description: '(Optional) Sync failed tests with Jira. Always enabled for scheduled (timer) runs'),
     folioParameters.refreshParameters()
   ])
 ])
@@ -66,6 +69,9 @@ ansiColor('xterm') {
     namespace.withDefaultTenant('diku')
     namespace.withSuperTenantAdminUser('diku_admin', 'admin')
 
+    // Scheduled runs always report; manual runs report only when requested via the parameters
+    final boolean isScheduledRun = currentBuild.rawBuild.getCauses().any { it.toString().contains("TimerTriggerCause") }
+
     KarateTestsParameters karateTestsParams = new KarateTestsParameters()
     karateTestsParams.gitBranch = params.TESTS_BRANCH
     karateTestsParams.okapiUrl = "https://${namespace.getDomains()[params.GATEWAY_TYPE ?: 'kong']}"
@@ -77,9 +83,9 @@ ansiColor('xterm') {
     karateTestsParams.adminPassword = namespace.getSuperTenant().getAdminUser().getPassword()
     karateTestsParams.threadsCount = params.THREADS_COUNT
     karateTestsParams.reportPortalProjectName = "karate-eureka"
-    karateTestsParams.sendSlackNotification = currentBuild.rawBuild.getCauses().any { it.toString().contains("TimerTriggerCause") } ? true : false
-    karateTestsParams.sendTeamsSlackNotification = currentBuild.rawBuild.getCauses().any { it.toString().contains("TimerTriggerCause") } ? true : false
-    karateTestsParams.syncWithJira = currentBuild.rawBuild.getCauses().any { it.toString().contains("TimerTriggerCause") } ? true : false
+    karateTestsParams.sendSlackNotification = isScheduledRun || params.SEND_SLACK_NOTIFICATION
+    karateTestsParams.sendTeamsSlackNotification = isScheduledRun || params.SEND_TEAMS_SLACK_NOTIFICATION
+    karateTestsParams.syncWithJira = isScheduledRun || params.SYNC_WITH_JIRA
     karateTestsParams.timeout = params.TESTS_TIMEOUT
 
     try {
