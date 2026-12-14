@@ -211,12 +211,30 @@ Type: UI (Stripes)"""
   }
 }
 
+/**
+ * Uploads the module descriptor to the S3-backed descriptor registry
+ * (s3://descriptor-registry/descriptors/<module>-<version>). Replaces the decommissioned
+ * eureka-registry.ci.folio.org HTTP registry. A missing descriptor fails the stage, otherwise
+ * mgr-applications never learns about the module (see RANCHER-3182).
+ */
 void uploadModuleDescriptor(FolioModule module) {
-  sh(
-    label: "Upload Module Descriptor to Module Registry",
-    returnStdout: false,
-    script: "[ -e ${module.modDescriptorPath} ] && curl -sS --retry 3 --retry-delay 5 --retry-connrefused --connect-timeout 30 -X PUT ${Constants.EUREKA_REGISTRY_DESCRIPTORS_URL}${module.name}-${module.version} --upload-file ${module.modDescriptorPath}"
-  )
+  if (!fileExists(module.modDescriptorPath)) {
+    error("Module Descriptor not found at ${module.modDescriptorPath}")
+  }
+
+  String descriptorS3Uri = "s3://${Constants.EUREKA_DESCRIPTOR_REGISTRY_BUCKET}/" +
+    "${Constants.EUREKA_DESCRIPTOR_REGISTRY_PREFIX}${module.name}-${module.version}"
+
+  withCredentials([[$class           : 'AmazonWebServicesCredentialsBinding',
+                    credentialsId    : Constants.EUREKA_DESCRIPTOR_REGISTRY_CREDENTIALS_ID,
+                    accessKeyVariable: 'AWS_ACCESS_KEY_ID',
+                    secretKeyVariable: 'AWS_SECRET_ACCESS_KEY']]) {
+    withEnv(["AWS_DEFAULT_REGION=${Constants.AWS_REGION}", 'AWS_MAX_ATTEMPTS=5', 'AWS_RETRY_MODE=standard']) {
+      sh(label: 'Upload Module Descriptor to S3 descriptor registry',
+        script: "aws s3 cp '${module.modDescriptorPath}' '${descriptorS3Uri}' --content-type application/json --only-show-errors")
+    }
+  }
+  echo "Module Descriptor uploaded to ${descriptorS3Uri}"
 }
 
 void compile(FolioModule module, String args) {
