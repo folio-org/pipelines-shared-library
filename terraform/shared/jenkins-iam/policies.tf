@@ -33,13 +33,14 @@ locals {
   # Customer managed policies the pipeline creates. Names are listed explicitly instead of "<cluster>-*" so that
   # unrelated policies sharing a prefix (for example rancher-folio-applications-registry-*) stay out of reach.
   #   <c>-cluster-*          EKS module cluster policy and <c>-cluster-ClusterEncryption<timestamp>
-  #   <c>-ecr-pullthrough-k8s, <c>-s3-bucket-policy   from terraform/rancher/cluster/iam.tf and eks.tf
+  #   <c>-ecr-pullthrough-k8s, <c>-s3-bucket-policy, <c>-ses-email-policy   from terraform/rancher/cluster/iam.tf and eks.tf
   #   AmazonEKS_*            IRSA module policies, named "AmazonEKS_*_Policy-<timestamp>" without a cluster prefix
   policy_arns = distinct(concat(
     flatten([for c in var.cluster_names : [
       "arn:aws:iam::${local.account}:policy/${c}-cluster-*",
       "arn:aws:iam::${local.account}:policy/${c}-ecr-pullthrough-k8s",
       "arn:aws:iam::${local.account}:policy/${c}-s3-bucket-policy",
+      "arn:aws:iam::${local.account}:policy/${c}-ses-email-policy",
     ]]),
     ["arn:aws:iam::${local.account}:policy/AmazonEKS_*"],
   ))
