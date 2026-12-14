@@ -617,6 +617,8 @@ data "aws_iam_policy_document" "rds" {
       "rds:DescribeDBClusters",
       "rds:DeleteDBCluster",
       "rds:ModifyDBCluster",
+      "rds:StartDBCluster",
+      "rds:StopDBCluster",
       "rds:AddTagsToResource",
       "rds:RemoveTagsFromResource",
       "rds:ListTagsForResource",
