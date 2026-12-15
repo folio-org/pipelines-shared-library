@@ -98,6 +98,8 @@ variable "cluster_endpoint_public_access_cidrs" {
     "85.223.209.18/32",
     "34.181.135.170/32",
     "34.48.191.174/32",
+    "52.10.83.32/32",
+    "44.233.177.56/32"
   ]
   description = <<-EOT
     Static CIDR blocks (office / engineer egress IPs) which can access the Amazon EKS public API server endpoint.
